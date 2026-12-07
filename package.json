@@ -1,0 +1,19 @@
+{
+  "name": "plan-sg",
+  "version": "1.0.0",
+  "description": "Entrenos, dieta, menú semanal, compra y recordatorios para casa",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "APP_PASSWORD=dev COOKIE_SECURE=0 node server/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "web-push": "^4.0.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
+}

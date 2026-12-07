@@ -1,0 +1,100 @@
+{
+  "routines": {
+    "d1": {"name": "Día 1 · Pecho + Bíceps + Abdominales", "short": "Pecho + Bíceps", "min": 65, "ex": [
+      {"img": "bench", "n": "Press de Banca (Barra)", "s": 4, "r": 8, "t": "kg", "note": "4×8-10 · descanso 2 min"},
+      {"img": "incline", "n": "Press de Banca Inclinado (Mancuerna)", "s": 3, "r": 10, "t": "kg", "note": "3×10 · 90 s · banco a 30º"},
+      {"img": "fly", "n": "Cables Cruzados", "s": 3, "r": 12, "t": "kg", "note": "3×12 · 60 s"},
+      {"img": "dips", "n": "Fondos", "s": 3, "r": 10, "t": "bw", "note": "3×8-12 · 90 s · torso adelante"},
+      {"img": "curl", "n": "Curl de Bíceps (Barra)", "s": 3, "r": 10, "t": "kg", "note": "3×10 · 75 s · sin balanceo"},
+      {"img": "hammer", "n": "Curl Martillo (Mancuerna)", "s": 3, "r": 12, "t": "kg", "note": "3×12 · 60 s"},
+      {"img": "plank", "n": "Plancha", "s": 3, "r": 45, "t": "time", "note": "Abdominales · 3×45 s · 30 s"},
+      {"img": "legraise", "n": "Elevación de Piernas en Barras Paralelas", "s": 3, "r": 12, "t": "bw", "note": "3×12 · 45 s"},
+      {"img": "cablecrunch", "n": "Abdominal Corto con Cable", "s": 3, "r": 15, "t": "kg", "note": "3×15 · 45 s"}]},
+    "d2": {"name": "Día 2 · Espalda + Tríceps + Carrera", "short": "Espalda + Tríceps", "min": 75, "ex": [
+      {"img": "pulldown", "n": "Jalón al Pecho (Cable)", "s": 4, "r": 10, "t": "kg", "note": "4×8-10 · 90 s"},
+      {"img": "row", "n": "Remo Inclinado (Barra)", "s": 4, "r": 8, "t": "kg", "note": "4×8-10 · 2 min · espalda neutra"},
+      {"img": "seatedrow", "n": "Remo Sentado con Cable", "s": 3, "r": 12, "t": "kg", "note": "3×12 · 75 s"},
+      {"img": "skull", "n": "Press Francés (Barra)", "s": 3, "r": 10, "t": "kg", "note": "3×10 · 75 s · codos fijos"},
+      {"img": "pushdown", "n": "Jalón de tríceps con cuerda", "s": 3, "r": 12, "t": "kg", "note": "3×12-15 · 60 s"},
+      {"img": "run", "n": "Correr · intervalos", "s": 1, "r": 20, "t": "cardio", "note": "1 min rápido + 1 min andando ×10"}]},
+    "d3": {"name": "Día 3 · Pierna + Abdominales", "short": "Pierna", "min": 65, "ex": [
+      {"img": "squat", "n": "Sentadilla (Barra)", "s": 4, "r": 8, "t": "kg", "note": "4×6-8 · 2-3 min · 2 series de calentamiento"},
+      {"img": "rdl", "n": "Peso Muerto Rumano (Barra)", "s": 3, "r": 10, "t": "kg", "note": "3×10 · 2 min"},
+      {"img": "legpress", "n": "Press de Piernas", "s": 3, "r": 12, "t": "kg", "note": "3×12 · 90 s"},
+      {"img": "lunge", "n": "Zancada (Mancuerna)", "s": 3, "r": 10, "t": "kg", "note": "3×10 por pierna · 75 s"},
+      {"img": "legcurl", "n": "Curl de Piernas Acostado (Máquina)", "s": 3, "r": 12, "t": "kg", "note": "3×12 · 60 s"},
+      {"img": "calf", "n": "Elevación de Gemelos de Pie", "s": 3, "r": 15, "t": "bw", "note": "3×15 · 45 s"},
+      {"img": "wheel", "n": "Rueda Abdominal", "s": 3, "r": 10, "t": "bw", "note": "Abdominales · 3×10 · 45 s"},
+      {"img": "twist", "n": "Giro Ruso", "s": 3, "r": 20, "t": "bw", "note": "3×20 · 30 s"},
+      {"img": "sideplank", "n": "Plancha Lateral", "s": 3, "r": 30, "t": "time", "note": "3×30 s por lado"}]},
+    "d4": {"name": "Día 4 · Hombro + Full body + Carrera", "short": "Hombro + Full body", "min": 65, "ex": [
+      {"img": "ohp", "n": "Press de Hombros (Mancuerna)", "s": 4, "r": 10, "t": "kg", "note": "4×8-10 · 90 s"},
+      {"img": "lateral", "n": "Elevación Lateral (Mancuerna)", "s": 3, "r": 15, "t": "kg", "note": "3×12-15 · 60 s"},
+      {"img": "facepull", "n": "Tirón a la Cara", "s": 3, "r": 15, "t": "kg", "note": "3×15 · 60 s"},
+      {"img": "goblet", "n": "Sentadilla Goblet con Pesa Rusa", "s": 3, "r": 15, "t": "kg", "note": "Circuito ×3: goblet + swing + flexiones · 90 s entre vueltas"},
+      {"img": "swing", "n": "Swing con Pesa Rusa", "s": 3, "r": 15, "t": "kg", "note": "Parte del circuito"},
+      {"img": "pushup", "n": "Flexiones", "s": 3, "r": 12, "t": "bw", "note": "Parte del circuito"},
+      {"img": "run", "n": "Correr · trote suave", "s": 1, "r": 20, "t": "cardio", "note": "Ritmo en el que puedas hablar"}]},
+    "swim": {"name": "Natación o bici", "short": "Natación o bici", "min": 40, "ex": [
+      {"img": "bike", "n": "Natación o bicicleta", "s": 1, "r": 40, "t": "cardio", "note": "30-45 min a ritmo cómodo"}]}
+  },
+  "meals": [
+    {"k": "des", "label": "Desayuno", "opts": [
+      {"id": "des1", "n": "Avena con queso batido", "kcal": 520, "p": 33, "ing": [[60,"g","Copos de avena","H"],[250,"g","Queso fresco batido 0%","P"],[1,"ud","Plátano","H"],[15,"g","Crema de cacahuete","O"]]},
+      {"id": "des2", "n": "Tostadas con huevos", "kcal": 540, "p": 30, "ing": [[80,"g","Pan integral","H"],[3,"ud","Huevos","P"],[1,"ud","Tomate","V"],[1,"ud","Fruta","H"]], "d": "Huevos revueltos y tomate rallado"},
+      {"id": "des3", "n": "Tortitas de avena", "kcal": 500, "p": 36, "ing": [[50,"g","Copos de avena","H"],[2,"ud","Huevos","P"],[100,"g","Claras de huevo","P"],[1,"ud","Plátano","H"]], "d": "Avena triturada, a la sartén 5 min"}]},
+    {"k": "mm", "label": "Media mañana", "opts": [
+      {"id": "mm1", "n": "Yogur proteico y nueces", "kcal": 230, "p": 20, "ing": [[1,"ud","Yogur +Proteínas","P"],[20,"g","Nueces","O"]]},
+      {"id": "mm2", "n": "Bocadillo de pavo", "kcal": 260, "p": 22, "ing": [[60,"g","Pan integral","H"],[60,"g","Pechuga de pavo en lonchas","P"],[1,"ud","Loncha de queso light","P"]]},
+      {"id": "mm3", "n": "Queso batido con fruta", "kcal": 210, "p": 20, "ing": [[250,"g","Queso fresco batido 0%","P"],[1,"ud","Fruta","H"],[10,"g","Miel","O"]]}]},
+    {"k": "com", "label": "Comida", "opts": [
+      {"id": "com1", "n": "Pollo con arroz", "kcal": 720, "p": 55, "ing": [[200,"g","Pechuga de pollo","P"],[2,"ud","Vasitos de arroz basmati","H"],[1,"ud","Ensalada en bolsa (ración)","V"],[10,"g","Aceite de oliva","O"]], "d": "Pollo a la plancha, arroz al microondas"},
+      {"id": "com2", "n": "Pasta con atún", "kcal": 700, "p": 55, "ing": [[100,"g","Pasta","H"],[2,"ud","Latas de atún al natural","P"],[100,"g","Tomate frito","V"],[20,"g","Queso rallado","P"]]},
+      {"id": "com3", "n": "Salmón con patata", "kcal": 740, "p": 42, "ing": [[180,"g","Salmón","P"],[300,"g","Patata","H"],[150,"g","Verduras congeladas para saltear","V"]], "d": "Salmón en airfryer u horno, patata al microondas"},
+      {"id": "com4", "n": "Wok de ternera", "kcal": 650, "p": 48, "ing": [[200,"g","Carne picada de vacuno 5%","P"],[1,"ud","Bolsa de verduras para wok","V"],[1,"ud","Vasitos de arroz basmati","H"],[10,"ml","Salsa de soja","O"]]}]},
+    {"k": "mer", "label": "Merienda", "opts": [
+      {"id": "mer1", "n": "Tostada de pavo y queso fresco", "kcal": 300, "p": 28, "ing": [[60,"g","Pan integral","H"],[80,"g","Pechuga de pavo en lonchas","P"],[60,"g","Queso fresco 0% tipo Burgos","P"],[1,"ud","Fruta","H"]]},
+      {"id": "mer2", "n": "Yogur proteico con avena", "kcal": 300, "p": 22, "ing": [[1,"ud","Yogur +Proteínas","P"],[40,"g","Copos de avena","H"],[1,"ud","Fruta","H"]]},
+      {"id": "mer3", "n": "Tortilla de claras", "kcal": 260, "p": 26, "ing": [[200,"g","Claras de huevo","P"],[30,"g","Pan integral","H"]]}]},
+    {"k": "cen", "label": "Cena", "opts": [
+      {"id": "cen1", "n": "Tortilla con espinacas", "kcal": 480, "p": 36, "ing": [[3,"ud","Huevos","P"],[100,"g","Claras de huevo","P"],[50,"g","Espinacas","V"],[1,"ud","Ensalada en bolsa (ración)","V"],[40,"g","Pan integral","H"]]},
+      {"id": "cen2", "n": "Merluza al horno", "kcal": 470, "p": 45, "ing": [[250,"g","Merluza o bacalao congelado","P"],[200,"g","Verduras para horno","V"],[200,"g","Patata","H"],[10,"g","Aceite de oliva","O"]]},
+      {"id": "cen3", "n": "Burger de pollo", "kcal": 520, "p": 38, "ing": [[2,"ud","Burger meat de pollo","P"],[1,"ud","Ensalada en bolsa (ración)","V"],[50,"g","Pan integral","H"]]},
+      {"id": "cen4", "n": "Revuelto de gambas", "kcal": 400, "p": 42, "ing": [[150,"g","Gambas peladas congeladas","P"],[2,"ud","Huevos","P"],[100,"g","Champiñones","V"],[1,"ud","Ensalada en bolsa (ración)","V"]]}]}
+  ],
+  "quick": [
+    {"n": "Coca-Cola Zero (lata)", "kcal": 1, "p": 0}, {"n": "Coca-Cola normal (lata)", "kcal": 139, "p": 0},
+    {"n": "Caña de cerveza", "kcal": 90, "p": 1}, {"n": "Cerveza sin alcohol (tercio)", "kcal": 60, "p": 1},
+    {"n": "Copa de vino", "kcal": 120, "p": 0}, {"n": "Puñado de cacahuetes (30 g)", "kcal": 180, "p": 8},
+    {"n": "Patatas fritas (bolsa 45 g)", "kcal": 240, "p": 3}, {"n": "Aceitunas (10)", "kcal": 50, "p": 0},
+    {"n": "Tapa de jamón (30 g)", "kcal": 75, "p": 9}, {"n": "Croqueta", "kcal": 70, "p": 2},
+    {"n": "Café con leche", "kcal": 60, "p": 3}, {"n": "Onza de chocolate negro", "kcal": 55, "p": 1}
+  ],
+  "quotes": [
+    "La constancia gana a la motivación. Hoy, solo cumple.",
+    "No hace falta que sea perfecto, hace falta que lo hagas.",
+    "Cada entreno cuenta, aunque sea corto.",
+    "Tu yo de dentro de tres meses te lo va a agradecer.",
+    "Disciplina es elegir lo que quieres de verdad sobre lo que te apetece ahora.",
+    "Un mal día no estropea el plan. Abandonarlo sí.",
+    "El progreso es lento, pero rendirse no lo acelera.",
+    "Hoy suma. Mañana también.",
+    "No cuentes los días: haz que los días cuenten.",
+    "Lo difícil es empezar. Ponte las zapatillas y lo demás viene solo.",
+    "Pequeños hábitos, grandes cambios.",
+    "Entrenar juntos es el doble de fácil. ¡Tirad el uno del otro!",
+    "Tu cuerpo puede con más de lo que tu cabeza cree.",
+    "Comer bien también es entrenar.",
+    "Sin prisa, pero sin pausa.",
+    "El mejor momento para empezar fue ayer. El segundo mejor es hoy.",
+    "Haz hoy lo que tu yo cansado de mañana agradecerá.",
+    "No pares cuando estés cansado: para cuando hayas terminado.",
+    "Recuerda por qué empezaste.",
+    "La báscula no lo es todo: fíjate en cómo te sientes y en cómo rindes.",
+    "Una serie más. Un paso más. Un día más.",
+    "La motivación te pone en marcha, el hábito te mantiene.",
+    "Hoy es un buen día para superar tu última marca.",
+    "Bebe agua, duerme bien, entrena y repite.",
+    "No compitas con nadie: compite con quien eras ayer."
+  ]
+}

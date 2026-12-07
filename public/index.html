@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plan SG</title>
+<meta name="theme-color" content="#0e6b86">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Plan SG">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="wrap" id="app"><div class="card"><h1>Plan SG</h1><p class="muted">Cargando…</p></div></div>
+<div class="tabs" id="tabs" hidden><nav aria-label="Secciones">
+  <button class="tab" data-tab="hoy"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Hoy</button>
+  <button class="tab" data-tab="entreno"><svg viewBox="0 0 24 24"><path d="M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10"/></svg>Entreno</button>
+  <button class="tab" data-tab="dieta"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0 0 14 0zM4 12h16M12 5v3"/></svg>Dieta</button>
+  <button class="tab" data-tab="compra"><svg viewBox="0 0 24 24"><path d="M4 5h2l2 10h10l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Compra</button>
+  <button class="tab" data-tab="progreso"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-8"/><path d="M15 7h5v5"/></svg>Progreso</button>
+</nav></div>
+<div class="toast" id="toast" hidden></div>
+<script src="/figures.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
