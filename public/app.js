@@ -151,7 +151,7 @@ function keepDraft(){draft.at=Date.now();lsSet(lk('draft'),draft)}
 let extraText='',xName='',xKcal='',aiBusy=false,aiMsg='';
 function addExtras(items){
   const doc=clone(dayDoc(TODAY));doc.date=TODAY;doc.meals ||= {};doc.eaten ||= {};
-  doc.extras=(doc.extras||[]).concat(items.map(x=>({n:String(x.n).slice(0,80),kcal:Math.max(0,Math.round(Number(x.kcal)||0)),p:Math.max(0,Math.round(Number(x.p)||0))})));
+  doc.extras=(doc.extras||[]).concat(items.map(x=>({...(x.e?{e:String(x.e).slice(0,8)}:{}),n:String(x.n).slice(0,80),kcal:Math.max(0,Math.round(Number(x.kcal)||0)),p:Math.max(0,Math.round(Number(x.p)||0))})));
   save('days',TODAY,doc);
 }
 async function aiEstimate(){
@@ -168,20 +168,21 @@ async function aiEstimate(){
 }
 function extrasCard(){
   const doc=dayDoc(TODAY);const list=doc.extras||[];const t=totals(TODAY);
-  return `<section class="card"><div class="row between"><div class="eyebrow">Extras de hoy</div>${list.length?`<span class="chip food num">+${t.xk} kcal</span>`:''}</div>
-  ${ST.ai?`<form class="row" data-form="ai"><label for="xtext" class="small" style="flex:1 1 220px">¿Qué has tomado fuera del plan?<input id="xtext" type="text" autocomplete="off" placeholder="Ej.: una Coca-Cola Zero y unos cacahuetes" value="${esc(extraText)}"></label><button class="btn" type="submit" style="align-self:flex-end" ${aiBusy?'disabled':''}>${aiBusy?'Calculando…':'Calcular y añadir'}</button></form>
-  ${aiMsg?`<p class="note">${esc(aiMsg)}</p>`:''}`:''}
-  <div class="small muted">Añadir rápido</div>
-  <div class="quick">${QUICK().map((q,i)=>`<button class="qbtn" data-quick="${i}">${esc(q.n)} <span class="num">${q.kcal}</span></button>`).join('')}</div>
-  <details><summary class="small">Añadir a mano</summary><form class="row" data-form="manual" style="margin-top:8px"><label class="small" for="xname" style="flex:2 1 160px">Qué<input id="xname" type="text" value="${esc(xName)}" placeholder="Helado"></label><label class="small" for="xkcal" style="flex:1 1 80px">Kcal<input id="xkcal" type="number" inputmode="numeric" min="0" value="${esc(xKcal)}"></label><button class="btn ghost" type="submit" style="align-self:flex-end">Añadir</button></form></details>
-  ${list.length?`<div class="log">${list.map((x,i)=>`<span>${esc(x.n)}</span><span class="small muted num">${x.kcal} kcal${x.p?' · '+x.p+' g':''}</span><button class="x" data-delextra="${i}" aria-label="Quitar ${esc(x.n)}">×</button>`).join('')}</div>`:''}
+  const count={};list.forEach(x=>count[x.n]=(count[x.n]||0)+1);
+  return `<section class="card"><div class="row between"><div class="eyebrow">Picoteo de hoy</div>${list.length?`<span class="chip food num">+${t.xk} kcal</span>`:''}</div>
+  <p class="note">Toca lo que te hayas tomado fuera del plan. Es una estimación: mejor apuntarlo aproximado que no apuntarlo.</p>
+  <div class="snacks">${QUICK().map((q,i)=>`<button class="snack" data-quick="${i}" aria-label="Añadir ${esc(q.n)}, ${q.kcal} kcal">${count[q.n]?`<span class="cnt num">${count[q.n]}</span>`:''}<span class="em" aria-hidden="true">${esc(q.e||'🍽️')}</span><span class="nm">${esc(q.n)}</span><span class="kc num">${q.kcal} kcal</span></button>`).join('')}</div>
+  ${list.length?`<div class="row between"><span class="small muted">${list.length} cosa${list.length>1?'s':''} apuntada${list.length>1?'s':''}</span><button class="btn ghost sm" data-undo="1">↶ Deshacer la última</button></div>`:''}
+  ${ST.ai?`<details><summary class="small">Describirlo con palabras</summary><form class="row" data-form="ai" style="margin-top:8px"><input id="xtext" type="text" autocomplete="off" placeholder="Ej.: dos cañas y unas bravas" value="${esc(extraText)}" style="flex:1 1 200px" aria-label="Qué has tomado"><button class="btn" type="submit" ${aiBusy?'disabled':''}>${aiBusy?'Calculando…':'Calcular'}</button></form>${aiMsg?`<p class="note">${esc(aiMsg)}</p>`:''}</details>`:''}
+  <details><summary class="small">Añadir otra cosa a mano</summary><form class="row" data-form="manual" style="margin-top:8px"><label class="small" for="xname" style="flex:2 1 160px">Qué<input id="xname" type="text" value="${esc(xName)}" placeholder="Churros"></label><label class="small" for="xkcal" style="flex:1 1 80px">Kcal<input id="xkcal" type="number" inputmode="numeric" min="0" value="${esc(xKcal)}"></label><button class="btn ghost" type="submit" style="align-self:flex-end">Añadir</button></form></details>
+  ${list.length?`<details><summary class="small">Ver lo apuntado hoy</summary><div class="log" style="margin-top:8px">${list.map((x,i)=>`<span>${x.e?esc(x.e)+' ':''}${esc(x.n)}</span><span class="small muted num">${x.kcal} kcal${x.p?' · '+x.p+' g':''}</span><button class="x" data-delextra="${i}" aria-label="Quitar ${esc(x.n)}">×</button>`).join('')}</div></details>`:''}
   </section>`;
 }
 
 // ---------- Vistas comunes ----------
 let tab='hoy';
-const TABS=['hoy','entreno','dieta','compra','progreso','ajustes','perfil','rutinas','platos'];
-function setTab(t){tab=TABS.includes(t)?t:'hoy';if(tab==='perfil')pf=null;if(tab==='rutinas'||tab==='platos')tpl=null;if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0)}
+const TABS=['hoy','entreno','dieta','compra','progreso','ajustes','perfil','rutinas','platos','picoteo'];
+function setTab(t){tab=TABS.includes(t)?t:'hoy';if(tab==='perfil')pf=null;if(tab==='rutinas'||tab==='platos'||tab==='picoteo')tpl=null;if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
 function topbar(){return `<div class="topbar"><span class="brand">PLAN SG</span><button class="who" data-tabgo="ajustes" aria-label="Ajustes"><span>${esc(P.name)}</span><span aria-hidden="true">⚙</span></button></div>`}
 function statusNote(){
@@ -315,6 +316,7 @@ function viewDieta(){
   return `${topbar()}<div><div class="eyebrow">Menú semanal</div><h1>Dieta</h1></div>
   ${statusNote()}
   ${strip}
+  ${d===TODAY?extrasCard():''}
   <section class="card"><div class="row between"><div class="eyebrow">${esc(fmtDate(d))}${d===TODAY?' · hoy':''}</div><span class="chip food num">${t.pk} kcal · ${t.pp} g prot.</span></div>
    <p class="note">Objetivo de este día: <b>${tg} kcal</b> y <b>${TARGET.protein} g</b> de proteína. Elige un plato en cada comida; la lista de la compra se hace sola con lo que elijáis.</p>
    ${t.pk>tg+100?`<p class="note">Este menú se pasa ${t.pk-tg} kcal del objetivo. En días libres quita la media mañana o un vasito de arroz.</p>`:''}
@@ -323,7 +325,6 @@ function viewDieta(){
     return `<div class="slot"><div class="row between"><h3>${esc(s.label)}</h3><div class="row">${d===TODAY&&!skip?`<button class="check" aria-pressed="${on}" data-eat="${s.k}" aria-label="Marcar ${esc(s.label)} como comida">✓</button>`:''}<button class="btn ghost sm" data-skip="${s.k}">${skip?'Incluir':'Saltar'}</button></div></div>
     ${skip?'<p class="note">Esta comida no se hace este día (comes fuera, etc.). No cuenta en la compra.</p>':s.opts.map(x=>`<button class="opt" aria-pressed="${x.id===o.id}" data-meal="${s.k}" data-opt="${x.id}"><b>${esc(x.n)}</b><span class="small">${esc(optDesc(x))}</span><span class="k num">${x.kcal} kcal · ${x.p} g proteína</span></button>`).join('')}</div>`}).join('')}
   </section>
-  ${d===TODAY?extrasCard():''}
   <section class="card"><div class="eyebrow">Tus objetivos</div>
    <div class="stats"><div class="stat"><span class="small muted">Días de entreno</span><b class="num">${TARGET.gym}</b><span class="small muted">kcal</span></div>
    <div class="stat"><span class="small muted">Días libres</span><b class="num">${TARGET.rest}</b><span class="small muted">kcal</span></div>
@@ -512,7 +513,7 @@ function viewAjustes(){
   </section>
   <section class="card"><div class="eyebrow">Plantillas compartidas</div>
    <p class="note">Las rutinas y los platos son comunes para los dos. Cada uno elige qué hace cada día.</p>
-   <div class="row"><button class="btn ghost" data-tabgo="rutinas">Editar rutinas</button><button class="btn ghost" data-tabgo="platos">Editar platos</button></div></section>
+   <div class="row"><button class="btn ghost" data-tabgo="rutinas">Editar rutinas</button><button class="btn ghost" data-tabgo="platos">Editar platos</button><button class="btn ghost" data-tabgo="picoteo">Editar picoteo</button></div></section>
   <section class="card"><div class="eyebrow">Cuenta</div>
    <div class="row"><button class="btn ghost" data-switch="1">Cambiar de persona</button><button class="btn ghost" data-logout="1">Cerrar sesión</button></div></section>
   <button class="btn ghost" data-tabgo="hoy">Volver</button>`;
@@ -602,6 +603,15 @@ function viewPlatos(){
   <div class="row"><button class="btn" data-tplsave="meals">Guardar platos</button><button class="btn ghost" data-tabgo="ajustes">Cancelar</button></div>
   <button class="btn ghost sm" data-tplreset="meals" style="align-self:flex-start">Restaurar los platos originales</button>`;
 }
+function viewPicoteo(){
+  if(!tpl)tpl=clone(QUICK());
+  return `<div><div class="eyebrow">Plantillas</div><h1>Picoteo</h1></div>
+  <p class="note">Botones compartidos por los dos. Pon un emoji (desde el teclado del móvil), el nombre y las calorías aproximadas de una ración.</p>
+  <section class="card">${tpl.map((q,i)=>`<div class="qrow"><input type="text" data-tp="${i}.e" value="${esc(q.e||'')}" aria-label="Emoji" class="qe"><input type="text" data-tp="${i}.n" value="${esc(q.n)}" aria-label="Nombre"><input type="number" min="0" data-tp="${i}.kcal" data-num="1" value="${esc(q.kcal)}" aria-label="Kcal"><div class="row" style="gap:4px"><button class="btn ghost sm" data-qmove="${i}|-1" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="x" data-qdel="${i}" aria-label="Quitar ${esc(q.n)}">×</button></div></div>`).join('')}
+   <button class="btn ghost" data-qadd="1">+ Añadir botón</button></section>
+  <div class="row"><button class="btn" data-tplsave="quick">Guardar</button><button class="btn ghost" data-tabgo="ajustes">Cancelar</button></div>
+  <button class="btn ghost sm" data-tplreset="quick" style="align-self:flex-start">Restaurar los botones originales</button>`;
+}
 function setPath(obj,path,val){const ks=path.split('.');let o=obj;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=val}
 
 // ---------- Login y elección de persona ----------
@@ -627,8 +637,8 @@ function render(){
   else if(tab==='perfil'&&(pfNew||!ST.profiles.length)){html=viewPerfil()}
   else if(!ST.profiles.length){pfNew=true;html=viewPerfil()}
   else if(!me())html=viewPick();
-  else{applyProfile();showTabs=!['perfil','rutinas','platos'].includes(tab);
-    html=tab==='entreno'?viewEntreno():tab==='dieta'?viewDieta():tab==='compra'?viewCompra():tab==='progreso'?viewProgreso():tab==='ajustes'?viewAjustes():tab==='perfil'?viewPerfil():tab==='rutinas'?viewRutinas():tab==='platos'?viewPlatos():viewHoy()}
+  else{applyProfile();showTabs=!['perfil','rutinas','platos','picoteo'].includes(tab);
+    html=tab==='entreno'?viewEntreno():tab==='dieta'?viewDieta():tab==='compra'?viewCompra():tab==='progreso'?viewProgreso():tab==='ajustes'?viewAjustes():tab==='perfil'?viewPerfil():tab==='rutinas'?viewRutinas():tab==='platos'?viewPlatos():tab==='picoteo'?viewPicoteo():viewHoy()}
   const keepOpen=[...document.querySelectorAll('details')].map(d=>d.open);
   $('#app').innerHTML=html;
   document.querySelectorAll('details').forEach((d,i)=>{if(keepOpen[i])d.open=true});
@@ -655,7 +665,8 @@ document.addEventListener('click',async e=>{
   if(D.pfdays){pf.days=Number(D.pfdays);pf.schedule=DEF_SCHED[pf.days].slice();return render()}
   if(D.entview){entView=D.entview;return render()}
   if(D.week!==undefined){weekOff=D.week==='0'?0:weekOff+Number(D.week);return render()}
-  if(D.quick!==undefined){const q=QUICK()[D.quick];addExtras([q]);return toast('Añadido: '+q.n)}
+  if(D.quick!==undefined){const q=QUICK()[D.quick];addExtras([q]);if(navigator.vibrate)navigator.vibrate(15);return toast((q.e?q.e+' ':'')+q.n+' · +'+q.kcal+' kcal')}
+  if(D.undo){const doc=clone(dayDoc(TODAY));const x=(doc.extras||[]).pop();if(!x)return;save('days',TODAY,doc);return toast('Quitado: '+x.n)}
   if(D.delextra!==undefined){const doc=clone(dayDoc(TODAY));doc.extras=(doc.extras||[]).filter((_,i)=>i!==Number(D.delextra));return save('days',TODAY,doc)}
   if(D.go){curRid=D.go;draft=null;entView='sesion';return setTab('entreno')}
   if(D.rid){curRid=D.rid;draft=null;return render()}
@@ -701,6 +712,9 @@ document.addEventListener('click',async e=>{
   if(D.exadd){tpl[tplSel].ex.push({img:'bench',n:'Nuevo ejercicio',s:3,r:10,t:'kg',note:''});return render()}
   if(D.exdel!==undefined){tpl[tplSel].ex.splice(Number(D.exdel),1);return render()}
   if(D.exmove){const [i,d]=D.exmove.split('|').map(Number);const ex=tpl[tplSel].ex;[ex[i],ex[i+d]]=[ex[i+d],ex[i]];return render()}
+  if(D.qadd){tpl.push({e:'🍽️',n:'Nuevo',kcal:100,p:0});return render()}
+  if(D.qdel!==undefined){tpl.splice(Number(D.qdel),1);return render()}
+  if(D.qmove){const [i,d]=D.qmove.split('|').map(Number);[tpl[i],tpl[i+d]]=[tpl[i+d],tpl[i]];return render()}
   if(D.platoslot){platoSlot=D.platoslot;return render()}
   if(D.platoadd!==undefined){tpl[Number(D.platoadd)].opts.push({id:platoSlot+uid(),n:'Nuevo plato',kcal:400,p:25,ing:[]});return render()}
   if(D.platodel){const [si,i]=D.platodel.split('.').map(Number);if(tpl[si].opts.length<=1)return toast('Deja al menos un plato');tpl[si].opts.splice(i,1);return render()}

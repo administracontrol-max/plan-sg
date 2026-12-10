@@ -51,6 +51,9 @@ for (const k of SHARED_KEYS) {
     db.prepare('INSERT INTO shared(k,data,updated) VALUES(?,?,?)').run(k, JSON.stringify(v), now());
   }
 }
+// Migración: la lista de picoteo antigua no tenía emojis; si nadie la ha personalizado, se renueva.
+{ const q = sharedGet0('quick'); if (Array.isArray(q) && q.length && !q.some(x => x.e)) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.quick), now(), 'quick'); }
+function sharedGet0(k) { const r = db.prepare('SELECT data FROM shared WHERE k=?').get(k); return r ? JSON.parse(r.data) : null; }
 const bump = () => kvSet('rev', String(now()));
 const rev = () => kvGet('rev') || '0';
 
