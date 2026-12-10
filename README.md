@@ -56,3 +56,7 @@ Todo está en `data/plan.db`. Basta con copiar esa carpeta, por ejemplo con un c
 1. Abre la web en el móvil e inicia sesión.
 2. Instálala: Android → menú → «Instalar app»; iPhone → Compartir → «Añadir a pantalla de inicio» y ábrela desde el icono.
 3. Ajustes → «Activar notificaciones en este móvil». Cada persona en su teléfono.
+
+## Créditos
+
+Fotos de los ejercicios: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (Unlicense / dominio público). Uso privado.

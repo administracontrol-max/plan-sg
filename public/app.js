@@ -254,8 +254,11 @@ function viewEntreno(){
   ${r.ex.map((e,i)=>{const prev=e.t==='kg'?lastKg(curRid,i):null;const sets=draft.sets[i]||[];
     const unit=e.t==='time'?'Seg':e.t==='cardio'?'Min':'Reps';
     const head=e.t==='kg'?'<span class="h">#</span><span class="h">Kg</span><span class="h">'+unit+'</span><span></span>':'<span class="h">#</span><span class="h">'+unit+'</span><span></span>';
-    return `<div class="ex"><div class="exh">${fig(e.img)}<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px"><h3>${esc(e.n)}</h3>
+    const steps=HAS_PHOTO(e.img)?HOWTO[e.img]:null;
+    return `<div class="ex">${steps?`<button class="photo" data-photo="1" aria-label="Pausar o cambiar la foto"><img src="/ex/${e.img}-0.jpg" alt="${esc(e.n)}: posición inicial" loading="lazy"><img src="/ex/${e.img}-1.jpg" alt="${esc(e.n)}: posición final" loading="lazy"><span class="lbl">Inicio ⇄ final</span></button>`:''}
+    <div class="exh">${steps?'':fig(e.img)}<div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:4px"><h3>${esc(e.n)}</h3>
     <div class="small muted">${esc(e.note)}</div>${prev?`<span class="chip num" style="align-self:flex-start">Última: ${fmt1(prev)} kg</span>`:''}</div></div>
+    ${steps?`<details><summary class="small">Cómo se hace</summary><ol class="steps">${steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}
     <div class="sets ${e.t==='kg'?'':'one'}">${head}${sets.map((s,j)=>`<span class="num muted">${j+1}</span>${e.t==='kg'?`<input type="number" inputmode="decimal" step="0.5" min="0" id="kg-${i}-${j}" data-ex="${i}" data-set="${j}" data-f="kg" value="${esc(s.kg)}" placeholder="${prev?fmt1(prev):'kg'}" aria-label="Kg serie ${j+1}">`:''}<input type="number" inputmode="numeric" min="0" id="v-${i}-${j}" data-ex="${i}" data-set="${j}" data-f="v" value="${esc(s.v)}" aria-label="${unit} serie ${j+1}"><button class="check" aria-pressed="${!!s.done}" data-done="${i}-${j}" aria-label="Serie ${j+1} hecha">✓</button>`).join('')}</div></div>`}).join('')}
   <button class="btn" data-save="session">Guardar sesión</button>
   </section>`;
@@ -555,7 +558,7 @@ function viewRutinas(){
   ${r?`<section class="card">
    <label class="small">Nombre completo<input type="text" data-tp="name" value="${esc(r.name)}"></label>
    <div class="edrow"><label class="small">Nombre corto<input type="text" data-tp="short" value="${esc(r.short)}"></label><label class="small">Minutos aprox.<input type="number" data-tp="min" data-num="1" value="${esc(r.min)}"></label></div>
-   ${r.ex.map((e,i)=>`<div class="edex"><div class="exh">${fig(e.img)}<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+   ${r.ex.map((e,i)=>`<div class="edex"><div class="exh">${HAS_PHOTO(e.img)?`<img src="/ex/${e.img}-1.jpg" alt="" style="width:96px;height:64px;object-fit:cover;border-radius:10px">`:fig(e.img)}<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
      <input type="text" data-tp="ex.${i}.n" value="${esc(e.n)}" aria-label="Nombre del ejercicio">
      <select data-tp="ex.${i}.img" aria-label="Dibujo">${imgOpts(e.img)}</select></div></div>
      <div class="edrow"><label class="small">Tipo<select data-tp="ex.${i}.t">${types.map(([v,l])=>`<option value="${v}" ${e.t===v?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -639,6 +642,7 @@ render.status=true;
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button,input[type=checkbox]');if(!b)return;
   const D=b.dataset;
+  if(D.photo){if(!b.classList.contains('still'))b.classList.add('still');else b.classList.toggle('end');b.querySelector('.lbl').textContent=b.classList.contains('end')?'Final':'Inicio';return}
   if(D.tab)return setTab(D.tab);
   if(D.tabgo)return setTab(D.tabgo);
   if(D.pick){PID=D.pick;lsSet('pid',PID);curRid=null;draft=null;checkPush().then(render);return setTab('hoy')}

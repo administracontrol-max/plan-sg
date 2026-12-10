@@ -1,0 +1,36 @@
+// Fotos (inicio y final del movimiento) y pasos en español de cada ejercicio.
+// Fotos: free-exercise-db (github.com/yuhonas/free-exercise-db), dominio público (Unlicense).
+window.HOWTO={
+ bench:['Túmbate en el banco con los ojos bajo la barra y los pies firmes en el suelo.','Agarra la barra algo más ancho que los hombros, sácala y bájala controlando hasta rozar el pecho.','Empuja hacia arriba hasta estirar los brazos sin bloquear los codos.'],
+ incline:['Banco inclinado a unos 30º, una mancuerna en cada mano a la altura del pecho.','Empuja las mancuernas hacia arriba hasta que casi se toquen.','Baja despacio hasta notar el estiramiento del pecho.'],
+ fly:['Poleas altas, un agarre en cada mano, un pie adelantado y el torso un poco inclinado.','Con los codos ligeramente doblados, junta las manos delante del pecho en arco.','Vuelve despacio abriendo los brazos hasta notar el estiramiento.'],
+ dips:['Sujétate en las paralelas con los brazos estirados.','Inclina el torso hacia delante y baja doblando los codos hasta unos 90º.','Empuja hasta volver arriba sin bloquear los codos.'],
+ curl:['De pie, barra con las palmas hacia delante y los codos pegados al cuerpo.','Sube la barra doblando los codos, sin balancear el cuerpo.','Aprieta arriba un segundo y baja despacio.'],
+ hammer:['De pie, una mancuerna en cada mano con las palmas mirándose.','Sube las mancuernas sin girar las muñecas y con los codos pegados.','Baja despacio hasta estirar los brazos.'],
+ plank:['Apoya antebrazos y puntas de los pies, codos bajo los hombros.','Mantén el cuerpo recto de la cabeza a los talones, abdomen y glúteos apretados.','No dejes caer la cadera ni la subas. Respira normal.'],
+ sideplank:['De lado, apoyado en un antebrazo con el codo bajo el hombro.','Sube la cadera hasta que el cuerpo quede en línea recta.','Aguanta el tiempo y cambia de lado.'],
+ legraise:['Cuélgate de la barra (o apóyate en las paralelas) con el cuerpo quieto.','Sube las piernas hasta la horizontal sin balancearte.','Baja despacio controlando el movimiento.'],
+ cablecrunch:['De rodillas bajo la polea alta, cuerda sujeta a los lados de la cabeza.','Encoge el abdomen llevando los codos hacia los muslos; la cadera no se mueve.','Vuelve despacio arriba sin soltar la tensión.'],
+ pulldown:['Sentado con los muslos bajo los rodillos, agarre ancho.','Tira de la barra hacia el pecho sacando pecho y llevando los codos abajo.','Sube la barra despacio hasta estirar los brazos.'],
+ row:['De pie, rodillas un poco dobladas, torso inclinado casi paralelo al suelo y espalda recta.','Tira de la barra hacia el abdomen juntando las escápulas.','Baja despacio hasta estirar los brazos.'],
+ seatedrow:['Sentado en la máquina, pies apoyados y espalda recta, agarra el triángulo.','Tira hacia el abdomen llevando los codos atrás y sacando pecho.','Estira los brazos despacio sin encorvar la espalda.'],
+ skull:['Túmbate en el banco con la barra sobre el pecho y los brazos estirados.','Dobla solo los codos para bajar la barra hacia la frente.','Estira los brazos para subir; los codos no se abren.'],
+ pushdown:['De pie frente a la polea alta, cuerda agarrada y codos pegados al cuerpo.','Empuja hacia abajo hasta estirar los brazos, separando un poco la cuerda al final.','Sube despacio hasta que los antebrazos queden horizontales.'],
+ run:['Calienta 5 minutos andando.','Corre a un ritmo que te permita hablar (o haz los intervalos del plan).','Termina andando 3-5 minutos.'],
+ squat:['Barra sobre la parte alta de la espalda, pies a la anchura de los hombros.','Baja llevando la cadera atrás y las rodillas hacia fuera, espalda recta, hasta que los muslos queden paralelos al suelo.','Sube empujando con los talones.'],
+ goblet:['Sujeta la pesa rusa pegada al pecho, pies algo más abiertos que los hombros.','Baja en sentadilla con el pecho alto y los codos por dentro de las rodillas.','Sube empujando con los talones.'],
+ rdl:['De pie con la barra delante de los muslos, rodillas un poco dobladas.','Lleva la cadera atrás y baja la barra pegada a las piernas con la espalda recta.','Cuando notes el estiramiento detrás de los muslos, sube apretando glúteos.'],
+ legpress:['Sentado en la prensa, pies en la plataforma a la anchura de la cadera.','Baja la plataforma doblando las rodillas hasta unos 90º.','Empuja con los talones sin bloquear las rodillas al final.'],
+ lunge:['De pie con una mancuerna en cada mano.','Da un paso largo adelante y baja hasta que ambas rodillas formen unos 90º.','Empuja con el pie de delante para volver y cambia de pierna.'],
+ legcurl:['Boca abajo en la máquina, rodillo justo encima de los tobillos.','Dobla las rodillas llevando los talones hacia los glúteos.','Baja despacio sin dejar caer el peso.'],
+ calf:['De pie con la punta de los pies en un escalón o la máquina.','Sube todo lo que puedas sobre las puntas.','Baja despacio hasta que los talones queden por debajo del escalón.'],
+ wheel:['De rodillas, rueda en el suelo delante de ti y brazos estirados.','Rueda hacia delante despacio con el abdomen apretado, sin hundir la espalda.','Vuelve tirando con el abdomen hasta la posición inicial.'],
+ twist:['Sentado, rodillas dobladas y torso inclinado atrás unos 45º, peso con las dos manos.','Gira el torso y lleva el peso a un lado.','Gira al otro lado; cada giro cuenta como una repetición.'],
+ ohp:['Sentado con respaldo, mancuernas a la altura de los hombros.','Empuja hacia arriba hasta casi estirar los brazos.','Baja despacio hasta la altura de las orejas.'],
+ lateral:['De pie, una mancuerna en cada mano a los lados.','Sube los brazos hacia los lados hasta la altura de los hombros, codos un poco doblados.','Baja despacio sin balancearte.'],
+ facepull:['Polea alta con cuerda, agárrala con las palmas hacia dentro.','Tira hacia la cara separando las manos y llevando los codos altos y atrás.','Vuelve despacio estirando los brazos.'],
+ swing:['Pies algo más abiertos que los hombros, pesa rusa entre las piernas.','Lleva la cadera atrás y luego empújala fuerte adelante para lanzar la pesa a la altura del pecho.','Deja que baje entre las piernas y encadena la siguiente. La fuerza sale de la cadera, no de los brazos.'],
+ pushup:['Manos algo más abiertas que los hombros, cuerpo recto de la cabeza a los talones.','Baja el pecho hasta casi tocar el suelo, codos a unos 45º del cuerpo.','Empuja hasta estirar los brazos. Si cuesta, apoya las rodillas.'],
+ bike:['Ajusta el sillín para que la pierna quede casi estirada abajo.','Pedalea o nada a un ritmo cómodo, en el que puedas hablar.','Mantén el tiempo marcado y termina suave 3-5 minutos.']
+};
+window.HAS_PHOTO=k=>Object.prototype.hasOwnProperty.call(window.HOWTO,k);
