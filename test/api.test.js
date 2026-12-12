@@ -44,6 +44,13 @@ test('compartidos: guardar y restaurar', async () => {
   await call('POST', '/api/shared/quotes/reset');
   assert.ok((await call('GET', '/api/state')).json.shared.quotes.length > 5);
 });
+test('cambiar contraseña', async () => {
+  assert.equal((await call('POST', '/api/password', { old: 'mal', new: 'nuevaclave1' })).status, 403);
+  assert.equal((await call('POST', '/api/password', { old: 'secreto', new: 'corta' })).status, 400);
+  assert.equal((await call('POST', '/api/password', { old: 'secreto', new: 'nuevaclave1' })).status, 200);
+  assert.equal((await call('POST', '/api/login', { user: 'casa', pass: 'secreto' })).status, 401);
+  assert.equal((await call('POST', '/api/login', { user: 'casa', pass: 'nuevaclave1' })).status, 200);
+});
 test('recordatorios', () => {
   const p = { id: 'p1', name: 'Sergio', schedule: ['d1','d2','rest','d3','d4','swim','rest'] };
   const lunes = { date: '2026-12-07', hm: '17:30', dow: 0 };

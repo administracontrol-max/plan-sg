@@ -300,8 +300,11 @@
     {
      "id": "des1",
      "n": "Avena con queso batido",
-     "kcal": 520,
-     "p": 33,
+     "t": 5,
+     "p": 34,
+     "c": 68,
+     "f": 14,
+     "kcal": 535,
      "ing": [
       [
        60,
@@ -327,13 +330,17 @@
        "Crema de cacahuete",
        "O"
       ]
-     ]
+     ],
+     "d": "Mezcla en un bol, sin cocinar"
     },
     {
      "id": "des2",
-     "n": "Tostadas con huevos",
-     "kcal": 540,
-     "p": 30,
+     "n": "Tostadas con huevos revueltos",
+     "t": 10,
+     "p": 28,
+     "c": 60,
+     "f": 16,
+     "kcal": 495,
      "ing": [
       [
        80,
@@ -360,13 +367,16 @@
        "H"
       ]
      ],
-     "d": "Huevos revueltos y tomate rallado"
+     "d": "Huevos revueltos 3 min en sartén y tomate rallado"
     },
     {
      "id": "des3",
      "n": "Tortitas de avena",
-     "kcal": 500,
-     "p": 36,
+     "t": 15,
+     "p": 33,
+     "c": 58,
+     "f": 12,
+     "kcal": 470,
      "ing": [
       [
        50,
@@ -393,7 +403,208 @@
        "H"
       ]
      ],
-     "d": "Avena triturada, a la sartén 5 min"
+     "d": "Tritura todo y haz 3-4 tortitas en sartén"
+    },
+    {
+     "id": "des4",
+     "n": "Yogur proteico con muesli y fruta",
+     "t": 2,
+     "p": 26,
+     "c": 55,
+     "f": 8,
+     "kcal": 395,
+     "ing": [
+      [
+       2,
+       "ud",
+       "Yogur +Proteínas",
+       "P"
+      ],
+      [
+       40,
+       "g",
+       "Muesli",
+       "H"
+      ],
+      [
+       1,
+       "ud",
+       "Fruta",
+       "H"
+      ]
+     ],
+     "d": "Solo mezclar"
+    },
+    {
+     "id": "des5",
+     "n": "Tostada de pavo y queso fresco",
+     "t": 3,
+     "p": 26,
+     "c": 55,
+     "f": 7,
+     "kcal": 385,
+     "ing": [
+      [
+       80,
+       "g",
+       "Pan integral",
+       "H"
+      ],
+      [
+       60,
+       "g",
+       "Pechuga de pavo en lonchas",
+       "P"
+      ],
+      [
+       40,
+       "g",
+       "Queso fresco 0% tipo Burgos",
+       "P"
+      ],
+      [
+       1,
+       "ud",
+       "Fruta",
+       "H"
+      ]
+     ]
+    },
+    {
+     "id": "des6",
+     "n": "Batido de queso batido, avena y plátano",
+     "t": 3,
+     "p": 38,
+     "c": 68,
+     "f": 4,
+     "kcal": 460,
+     "ing": [
+      [
+       250,
+       "g",
+       "Queso fresco batido 0%",
+       "P"
+      ],
+      [
+       200,
+       "ml",
+       "Leche desnatada",
+       "P"
+      ],
+      [
+       40,
+       "g",
+       "Copos de avena",
+       "H"
+      ],
+      [
+       1,
+       "ud",
+       "Plátano",
+       "H"
+      ]
+     ],
+     "d": "Todo a la batidora 30 segundos"
+    },
+    {
+     "id": "des7",
+     "n": "Tostada de aguacate y huevo",
+     "t": 10,
+     "p": 21,
+     "c": 45,
+     "f": 22,
+     "kcal": 460,
+     "ing": [
+      [
+       80,
+       "g",
+       "Pan integral",
+       "H"
+      ],
+      [
+       70,
+       "g",
+       "Aguacate",
+       "V"
+      ],
+      [
+       2,
+       "ud",
+       "Huevos",
+       "P"
+      ]
+     ],
+     "d": "Huevos a la plancha o cocidos"
+    },
+    {
+     "id": "des8",
+     "n": "Café con leche y tostada con jamón",
+     "t": 3,
+     "p": 27,
+     "c": 50,
+     "f": 13,
+     "kcal": 425,
+     "ing": [
+      [
+       200,
+       "ml",
+       "Leche semidesnatada",
+       "P"
+      ],
+      [
+       80,
+       "g",
+       "Pan integral",
+       "H"
+      ],
+      [
+       50,
+       "g",
+       "Jamón serrano",
+       "P"
+      ],
+      [
+       1,
+       "ud",
+       "Tomate",
+       "V"
+      ],
+      [
+       5,
+       "g",
+       "Aceite de oliva",
+       "O"
+      ]
+     ]
+    },
+    {
+     "id": "des9",
+     "n": "Skyr con frutos rojos y nueces",
+     "t": 2,
+     "p": 33,
+     "c": 30,
+     "f": 9,
+     "kcal": 335,
+     "ing": [
+      [
+       300,
+       "g",
+       "Skyr natural",
+       "P"
+      ],
+      [
+       100,
+       "g",
+       "Frutos rojos congelados",
+       "H"
+      ],
+      [
+       15,
+       "g",
+       "Nueces",
+       "O"
+      ]
+     ]
     }
    ]
   },
@@ -404,8 +615,11 @@
     {
      "id": "mm1",
      "n": "Yogur proteico y nueces",
-     "kcal": 230,
+     "t": 1,
      "p": 20,
+     "c": 10,
+     "f": 13,
+     "kcal": 235,
      "ing": [
       [
        1,
@@ -424,8 +638,11 @@
     {
      "id": "mm2",
      "n": "Bocadillo de pavo",
-     "kcal": 260,
+     "t": 3,
      "p": 22,
+     "c": 32,
+     "f": 5,
+     "kcal": 260,
      "ing": [
       [
        60,
@@ -450,8 +667,11 @@
     {
      "id": "mm3",
      "n": "Queso batido con fruta",
-     "kcal": 210,
+     "t": 1,
      "p": 20,
+     "c": 28,
+     "f": 1,
+     "kcal": 200,
      "ing": [
       [
        250,
@@ -472,6 +692,52 @@
        "O"
       ]
      ]
+    },
+    {
+     "id": "mm4",
+     "n": "Fruta y almendras",
+     "t": 0,
+     "p": 6,
+     "c": 20,
+     "f": 14,
+     "kcal": 230,
+     "ing": [
+      [
+       1,
+       "ud",
+       "Fruta",
+       "H"
+      ],
+      [
+       25,
+       "g",
+       "Almendras",
+       "O"
+      ]
+     ]
+    },
+    {
+     "id": "mm5",
+     "n": "Tortitas de arroz con pavo",
+     "t": 2,
+     "p": 14,
+     "c": 30,
+     "f": 2,
+     "kcal": 195,
+     "ing": [
+      [
+       4,
+       "ud",
+       "Tortitas de arroz",
+       "H"
+      ],
+      [
+       60,
+       "g",
+       "Pechuga de pavo en lonchas",
+       "P"
+      ]
+     ]
     }
    ]
   },
@@ -482,8 +748,11 @@
     {
      "id": "com1",
      "n": "Pollo con arroz",
-     "kcal": 720,
+     "t": 15,
      "p": 55,
+     "c": 80,
+     "f": 15,
+     "kcal": 675,
      "ing": [
       [
        200,
@@ -510,13 +779,16 @@
        "O"
       ]
      ],
-     "d": "Pollo a la plancha, arroz al microondas"
+     "d": "Pollo a la plancha, arroz 1 min al microondas"
     },
     {
      "id": "com2",
      "n": "Pasta con atún",
-     "kcal": 700,
-     "p": 55,
+     "t": 15,
+     "p": 50,
+     "c": 85,
+     "f": 14,
+     "kcal": 665,
      "ing": [
       [
        100,
@@ -547,8 +819,11 @@
     {
      "id": "com3",
      "n": "Salmón con patata",
-     "kcal": 740,
-     "p": 42,
+     "t": 20,
+     "p": 40,
+     "c": 60,
+     "f": 26,
+     "kcal": 635,
      "ing": [
       [
        180,
@@ -569,13 +844,16 @@
        "V"
       ]
      ],
-     "d": "Salmón en airfryer u horno, patata al microondas"
+     "d": "Salmón en airfryer 12 min, patata al microondas"
     },
     {
      "id": "com4",
      "n": "Wok de ternera",
-     "kcal": 650,
+     "t": 15,
      "p": 48,
+     "c": 55,
+     "f": 14,
+     "kcal": 540,
      "ing": [
       [
        200,
@@ -602,6 +880,150 @@
        "O"
       ]
      ]
+    },
+    {
+     "id": "com5",
+     "n": "Lentejas de bote con pavo y verduras",
+     "t": 5,
+     "p": 40,
+     "c": 70,
+     "f": 10,
+     "kcal": 530,
+     "ing": [
+      [
+       400,
+       "g",
+       "Lentejas cocidas (bote)",
+       "H"
+      ],
+      [
+       100,
+       "g",
+       "Taquitos de pechuga de pavo",
+       "P"
+      ],
+      [
+       100,
+       "g",
+       "Sofrito de tomate",
+       "V"
+      ]
+     ],
+     "d": "Calentar todo junto 5 min"
+    },
+    {
+     "id": "com6",
+     "n": "Ensalada de garbanzos y atún",
+     "t": 5,
+     "p": 45,
+     "c": 50,
+     "f": 16,
+     "kcal": 525,
+     "ing": [
+      [
+       250,
+       "g",
+       "Garbanzos cocidos (bote)",
+       "H"
+      ],
+      [
+       2,
+       "ud",
+       "Latas de atún al natural",
+       "P"
+      ],
+      [
+       1,
+       "ud",
+       "Tomate",
+       "V"
+      ],
+      [
+       1,
+       "ud",
+       "Pepino",
+       "V"
+      ],
+      [
+       10,
+       "g",
+       "Aceite de oliva",
+       "O"
+      ]
+     ],
+     "d": "Solo cortar y mezclar"
+    },
+    {
+     "id": "com7",
+     "n": "Pollo al curry con arroz",
+     "t": 25,
+     "p": 52,
+     "c": 78,
+     "f": 14,
+     "kcal": 645,
+     "ing": [
+      [
+       200,
+       "g",
+       "Pechuga de pollo",
+       "P"
+      ],
+      [
+       100,
+       "ml",
+       "Leche de coco light",
+       "O"
+      ],
+      [
+       1,
+       "ud",
+       "Cebolla",
+       "V"
+      ],
+      [
+       70,
+       "g",
+       "Arroz basmati",
+       "H"
+      ]
+     ],
+     "d": "Pollo y cebolla en sartén, curry y leche de coco 10 min"
+    },
+    {
+     "id": "com8",
+     "n": "Cuscús con pollo y verduras",
+     "t": 15,
+     "p": 48,
+     "c": 70,
+     "f": 12,
+     "kcal": 580,
+     "ing": [
+      [
+       80,
+       "g",
+       "Cuscús",
+       "H"
+      ],
+      [
+       180,
+       "g",
+       "Pechuga de pollo",
+       "P"
+      ],
+      [
+       150,
+       "g",
+       "Verduras congeladas para saltear",
+       "V"
+      ],
+      [
+       10,
+       "g",
+       "Aceite de oliva",
+       "O"
+      ]
+     ],
+     "d": "Cuscús 5 min con agua caliente"
     }
    ]
   },
@@ -612,8 +1034,11 @@
     {
      "id": "mer1",
      "n": "Tostada de pavo y queso fresco",
-     "kcal": 300,
+     "t": 3,
      "p": 28,
+     "c": 40,
+     "f": 4,
+     "kcal": 310,
      "ing": [
       [
        60,
@@ -644,8 +1069,11 @@
     {
      "id": "mer2",
      "n": "Yogur proteico con avena",
-     "kcal": 300,
+     "t": 2,
      "p": 22,
+     "c": 45,
+     "f": 4,
+     "kcal": 305,
      "ing": [
       [
        1,
@@ -670,14 +1098,75 @@
     {
      "id": "mer3",
      "n": "Tortilla de claras",
-     "kcal": 260,
+     "t": 8,
      "p": 26,
+     "c": 15,
+     "f": 2,
+     "kcal": 180,
      "ing": [
       [
        200,
        "g",
        "Claras de huevo",
        "P"
+      ],
+      [
+       30,
+       "g",
+       "Pan integral",
+       "H"
+      ]
+     ]
+    },
+    {
+     "id": "mer4",
+     "n": "Tortitas de arroz con cacahuete y plátano",
+     "t": 2,
+     "p": 8,
+     "c": 45,
+     "f": 9,
+     "kcal": 295,
+     "ing": [
+      [
+       3,
+       "ud",
+       "Tortitas de arroz",
+       "H"
+      ],
+      [
+       15,
+       "g",
+       "Crema de cacahuete",
+       "O"
+      ],
+      [
+       1,
+       "ud",
+       "Plátano",
+       "H"
+      ]
+     ]
+    },
+    {
+     "id": "mer5",
+     "n": "Hummus con zanahoria y pan",
+     "t": 3,
+     "p": 9,
+     "c": 35,
+     "f": 12,
+     "kcal": 285,
+     "ing": [
+      [
+       80,
+       "g",
+       "Hummus",
+       "O"
+      ],
+      [
+       150,
+       "g",
+       "Zanahorias",
+       "V"
       ],
       [
        30,
@@ -696,8 +1185,11 @@
     {
      "id": "cen1",
      "n": "Tortilla con espinacas",
-     "kcal": 480,
+     "t": 10,
      "p": 36,
+     "c": 25,
+     "f": 22,
+     "kcal": 440,
      "ing": [
       [
        3,
@@ -734,8 +1226,11 @@
     {
      "id": "cen2",
      "n": "Merluza al horno",
-     "kcal": 470,
+     "t": 20,
      "p": 45,
+     "c": 40,
+     "f": 12,
+     "kcal": 450,
      "ing": [
       [
        250,
@@ -766,8 +1261,11 @@
     {
      "id": "cen3",
      "n": "Burger de pollo",
-     "kcal": 520,
+     "t": 10,
      "p": 38,
+     "c": 35,
+     "f": 20,
+     "kcal": 470,
      "ing": [
       [
        2,
@@ -792,8 +1290,11 @@
     {
      "id": "cen4",
      "n": "Revuelto de gambas",
-     "kcal": 400,
+     "t": 10,
      "p": 42,
+     "c": 8,
+     "f": 15,
+     "kcal": 335,
      "ing": [
       [
        150,
@@ -820,6 +1321,148 @@
        "V"
       ]
      ]
+    },
+    {
+     "id": "cen5",
+     "n": "Ensalada César con pollo",
+     "t": 10,
+     "p": 45,
+     "c": 15,
+     "f": 18,
+     "kcal": 400,
+     "ing": [
+      [
+       150,
+       "g",
+       "Pechuga de pollo",
+       "P"
+      ],
+      [
+       1,
+       "ud",
+       "Ensalada en bolsa (ración)",
+       "V"
+      ],
+      [
+       20,
+       "g",
+       "Queso parmesano",
+       "P"
+      ],
+      [
+       20,
+       "g",
+       "Picatostes",
+       "H"
+      ],
+      [
+       20,
+       "ml",
+       "Salsa César light",
+       "O"
+      ]
+     ]
+    },
+    {
+     "id": "cen6",
+     "n": "Crema de verduras con huevo",
+     "t": 5,
+     "p": 20,
+     "c": 40,
+     "f": 18,
+     "kcal": 400,
+     "ing": [
+      [
+       500,
+       "ml",
+       "Crema de verduras (brick)",
+       "V"
+      ],
+      [
+       2,
+       "ud",
+       "Huevos",
+       "P"
+      ],
+      [
+       40,
+       "g",
+       "Pan integral",
+       "H"
+      ]
+     ],
+     "d": "Calentar la crema; huevo cocido o poché"
+    },
+    {
+     "id": "cen7",
+     "n": "Tostas de salmón ahumado y aguacate",
+     "t": 3,
+     "p": 28,
+     "c": 35,
+     "f": 22,
+     "kcal": 450,
+     "ing": [
+      [
+       80,
+       "g",
+       "Pan integral",
+       "H"
+      ],
+      [
+       100,
+       "g",
+       "Salmón ahumado",
+       "P"
+      ],
+      [
+       70,
+       "g",
+       "Aguacate",
+       "V"
+      ]
+     ]
+    },
+    {
+     "id": "cen8",
+     "n": "Pizza de tortilla de trigo",
+     "t": 15,
+     "p": 40,
+     "c": 40,
+     "f": 18,
+     "kcal": 480,
+     "ing": [
+      [
+       2,
+       "ud",
+       "Tortillas de trigo",
+       "H"
+      ],
+      [
+       60,
+       "g",
+       "Tomate frito",
+       "V"
+      ],
+      [
+       125,
+       "g",
+       "Mozzarella light",
+       "P"
+      ],
+      [
+       60,
+       "g",
+       "Pechuga de pavo en lonchas",
+       "P"
+      ],
+      [
+       80,
+       "g",
+       "Champiñones",
+       "V"
+      ]
+     ],
+     "d": "Al horno o airfryer 8 min"
     }
    ]
   }

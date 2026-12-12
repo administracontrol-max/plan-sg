@@ -53,6 +53,8 @@ for (const k of SHARED_KEYS) {
 }
 // Migración: la lista de picoteo antigua no tenía emojis; si nadie la ha personalizado, se renueva.
 { const q = sharedGet0('quick'); if (Array.isArray(q) && q.length && !q.some(x => x.e)) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.quick), now(), 'quick'); }
+// Migración: platos antiguos sin tiempo ni macros -> nuevos por defecto (mismos ids para los platos que ya existían).
+{ const ml = sharedGet0('meals'); if (Array.isArray(ml) && ml.length && !ml.some(sl => sl.opts.some(o => o.t !== undefined))) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.meals), now(), 'meals'); }
 function sharedGet0(k) { const r = db.prepare('SELECT data FROM shared WHERE k=?').get(k); return r ? JSON.parse(r.data) : null; }
 const bump = () => kvSet('rev', String(now()));
 const rev = () => kvGet('rev') || '0';
@@ -76,6 +78,17 @@ const safeEq = (a, b) => {
   const hb = crypto.createHash('sha256').update(String(b)).digest();
   return crypto.timingSafeEqual(ha, hb);
 };
+// Contraseña: la del .env hasta que se cambie desde la app; entonces se guarda cifrada (scrypt) en la base de datos.
+function hashPassword(pw) { const salt = crypto.randomBytes(16); return salt.toString('hex') + ':' + crypto.scryptSync(pw, salt, 32).toString('hex'); }
+function checkPassword(pw) {
+  const stored = kvGet('password');
+  if (stored) {
+    const [salt, h] = stored.split(':');
+    const got = crypto.scryptSync(String(pw), Buffer.from(salt, 'hex'), 32);
+    return crypto.timingSafeEqual(got, Buffer.from(h, 'hex'));
+  }
+  return !!APP_PASSWORD && safeEq(pw, APP_PASSWORD);
+}
 const attempts = new Map();
 function tooMany(ip) {
   const t = now(), list = (attempts.get(ip) || []).filter(x => t - x < 15 * 60e3);
@@ -138,7 +151,7 @@ async function api(req, res, p) {
     const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress;
     if (tooMany(ip)) return send(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
     const b = await readJson(req);
-    if (APP_PASSWORD && safeEq(String(b.user || '').trim().toLowerCase(), APP_USER.toLowerCase()) && safeEq(b.pass || '', APP_PASSWORD)) {
+    if (safeEq(String(b.user || '').trim().toLowerCase(), APP_USER.toLowerCase()) && checkPassword(b.pass || '')) {
       attempts.delete(ip);
       return send(res, 200, { ok: true }, { 'Set-Cookie': `sid=${makeCookie()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${365 * 86400}${SECURE_COOKIE ? '; Secure' : ''}` });
     }
@@ -150,6 +163,14 @@ async function api(req, res, p) {
   if (!authed(req)) return send(res, 401, { error: 'login' });
 
   if (p === '/api/state' && m === 'GET') return send(res, 200, fullState());
+  if (p === '/api/password' && m === 'POST') {
+    const b = await readJson(req);
+    if (!checkPassword(b.old || '')) return send(res, 403, { error: 'La contraseña actual no es correcta' });
+    const nw = String(b.new || '');
+    if (nw.length < 8) return send(res, 400, { error: 'La nueva contraseña debe tener al menos 8 caracteres' });
+    kvSet('password', hashPassword(nw));
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/rev' && m === 'GET') return send(res, 200, { rev: rev() });
 
   let mm;
