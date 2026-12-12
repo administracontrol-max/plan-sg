@@ -162,7 +162,7 @@ function setup(db, kvGet, kvSet) {
       if (id === 'none') return { n: it.n, u: it.u, q: it.q, manual: true, prod: null, cost: null };
       if (id) { const r = db.prepare('SELECT * FROM merca WHERE id=?').get(String(id)); return { n: it.n, u: it.u, q: it.q, manual: true, prod: row(r), cost: r ? cost(r, Number(it.q) || 0, it.u, Number(it.gu) || 0) : null }; }
       const { best, cheap } = pick(candidates(it.n), it, mode);
-      return { n: it.n, u: it.u, q: it.q, manual: false, prod: best ? row(best.r) : null, cost: best ? best.c : null, alt: cheap && best && cheap.r.id !== best.r.id ? { prod: row(cheap.r), cost: cheap.c } : null };
+      return { n: it.n, u: it.u, q: it.q, manual: false, prod: best ? row(best.r) : null, cost: best ? best.c : null, review: !best || best.h < 50 || !!(HINTS[it.n] || {}).review || (!HINTS[it.n] && best.sc < 0.3), alt: cheap && best && cheap.r.id !== best.r.id ? { prod: row(cheap.r), cost: cheap.c } : null };
     });
     let total = round2(res.reduce((a, x) => a + (x.cost ? x.cost.eur : 0), 0));
     let swapped = 0;

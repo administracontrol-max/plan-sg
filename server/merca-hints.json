@@ -35,7 +35,8 @@
  },
  "Fruta": {
   "q": "manzana",
-  "cat": "Fruta"
+  "cat": "Fruta",
+  "review": true
  },
  "Claras de huevo": {
   "q": "claras huevo"

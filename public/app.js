@@ -481,7 +481,8 @@ function buildShop(){
       }
     }
   }
-  return Object.values(agg).sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  const rm=(ST.shared.shop||{}).removed||{};
+  return Object.values(agg).filter(i=>!rm[i.n+'|'+i.u]).sort((a,b)=>a.n.localeCompare(b.n,'es'));
 }
 function qtyText(it){
   if(it.u==='g')return it.q>=1000?fmt1(it.q/1000).replace(/,0$/,'')+' kg':Math.round(it.q)+' g';
@@ -491,7 +492,7 @@ function qtyText(it){
 // ---------- Mercadona ----------
 let MERC={status:null,key:'',items:{},busy:false,pick:null,res:{items:[]},resl:[],q:''};
 const eur=n=>n==null?'':n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
-let SHOPMODE=lsGet('shopmode','normal'),BUDGET=lsGet('budget','');
+let SHOPMODE=lsGet('shopmode','normal'),BUDGET=lsGet('budget',''),MANUAL=!!lsGet('shopmanual',false);
 const hDot=h=>h==null?'':h>=75?'<span class="hd g" title="Sano">●</span>':h>=50?'<span class="hd y" title="Aceptable">●</span>':'<span class="hd r" title="Mejor evitar">●</span>';
 async function mercaLoad(items,force){
   const key=JSON.stringify(items.map(i=>[i.n,i.u,Math.round(i.q)]))+JSON.stringify(ST.shared.mercamap||{})+SHOPMODE+BUDGET;
@@ -517,13 +518,9 @@ function mercaCard(items){
    <div class="row"><label class="small" for="budget" style="flex:1">Máximo que quiero gastar (€)<input id="budget" type="number" inputmode="decimal" min="0" step="1" placeholder="Sin límite" value="${esc(BUDGET)}"></label><button class="btn ghost sm" data-budget="1" style="align-self:flex-end">Ajustar</button></div>
    <div class="money"><div><span class="small muted">Esta compra</span><b class="num">~${eur(total)}</b></div><div><span class="small muted">Falta por comprar</span><b class="num">~${eur(left)}</b></div></div>
    ${bud?(R.fits?`<p class="note ok">✅ Entra en tu presupuesto de ${eur(bud)}${R.swapped?' (he cambiado '+R.swapped+' producto'+(R.swapped>1?'s':'')+' por otros más baratos)':''}.</p>`:`<p class="note bad">⚠️ Con ${eur(bud)} no llega: lo mínimo posible es ~${eur(total)}. Quita alguna comida en Dieta («Saltar») o sube el presupuesto.</p>`):''}
-   <p class="note">${SHOPMODE==='normal'?'Compra normal: elige los productos más sanos (sin aditivos raros) a buen precio.':'Low cost: el producto más barato que no sea «mejor evitar».'} Envases enteros. ${miss.length?miss.length+' ingrediente'+(miss.length>1?'s':'')+' sin producto. ':''}<span class="hd g">●</span> sano <span class="hd y">●</span> aceptable <span class="hd r">●</span> mejor evitar.</p>
-   <div class="row"><button class="btn sm" data-copyshop="1">📋 Copiar lista</button><button class="btn sm" data-mercalist="1">🛒 Hacer la lista en Mercadona</button></div>
+   <div class="row shopbtns"><button class="btn sm" data-copyshop="1">📋 Copiar lista</button><button class="btn sm" data-mercalist="1">🛒 Hacer la lista en Mercadona</button><button class="btn sm ${MANUAL?'':'ghost'}" data-shopmanual="1" aria-pressed="${MANUAL}">✅ Compra manual</button></div>
    ${MERC.showPrompt?`<div class="note ok"><b>Instrucciones copiadas.</b> En la pestaña de Mercadona que se ha abierto: 1) entra con tu cuenta, 2) abre Claude en Chrome (icono de la extensión), 3) pega el texto (mantén pulsado o Ctrl+V) y envíalo. Claude añadirá todo a la cesta, sin pagar.</div>`:''}
-   <details><summary class="small">Ver o cambiar qué producto se usa</summary><div class="mlist">${rows.map(x=>{const k=x.n+'|'+x.u;return `<div class="mrow"><div style="min-width:0"><b class="small">${esc(x.n)}</b><div class="small muted">${x.prod?hDot(x.prod.health)+' '+esc(x.prod.n)+' · '+eur(x.prod.price)+(x.cost&&x.cost.packs>1?' × '+x.cost.packs:''):'Sin producto'}${x.swapped?' · <b>más barato</b>':''}</div></div><button class="btn ghost sm" data-mpick="${esc(k)}">Cambiar</button></div>
-     ${MERC.pick===k?`<div class="mpick"><form class="row" data-form="msearch"><input id="mq" type="text" value="${esc(MERC.q)}" placeholder="Buscar en Mercadona" style="flex:1 1 160px"><button class="btn sm" type="submit">Buscar</button></form>
-      ${MERC.resl.map(r=>`<button class="mres" data-mset="${esc(r.id)}">${r.thumb?`<img src="${esc(r.thumb)}" alt="" loading="lazy">`:''}<span>${hDot(r.health)} ${esc(r.n)}<br><span class="small muted">${esc(r.pack||'')} · ${eur(r.price)}${r.bulk?' ('+eur(r.bulk)+'/'+esc(r.ref)+')':''}${r.hnote?' · '+esc(r.hnote):''}</span></span></button>`).join('')}
-      <div class="row"><button class="btn ghost sm" data-mset="none">No usar ninguno</button>${x.manual?'<button class="btn ghost sm" data-mset="auto">Elegir automáticamente</button>':''}<button class="btn ghost sm" data-mpick="">Cerrar</button></div></div>`:''}`}).join('')}</div></details>`;
+   ${MANUAL?'<p class="note">Compra manual: marca cada cosa según la metes en el carro.</p>':''}`;
   return `<section class="card"><div class="row between"><div class="eyebrow">🛒 Compra en Mercadona</div>${st.total?`<span class="chip food num">~${eur(total)}</span>`:''}</div>${body}${imp}</section>`;
 }
 function mercaPrompt(){
@@ -545,7 +542,7 @@ function viewCompra(){
   const who=shopWho||ST.profiles.map(p=>p.id);
   const groups=Object.keys(CATS).map(c=>[c,items.filter(i=>i.c===c)]).filter(([,l])=>l.length);
   const done=items.filter(i=>shop.checked[i.n+'|'+i.u]).length+(shop.manual||[]).filter(m=>m.done).length;
-  const total=items.length+(shop.manual||[]).length;
+  const total=items.length+(shop.manual||[]).length;const rmN=Object.keys(shop.removed||{}).length;
   setTimeout(()=>mercaLoad(items),0);
   return `${topbar()}<div><div class="eyebrow">Lista compartida</div><h1>Compra</h1></div>
   ${statusNote()}
@@ -553,17 +550,35 @@ function viewCompra(){
    <div class="seg" role="group" aria-label="Periodo"><button aria-pressed="${shopWeek==='rest'}" data-shopweek="rest">Resto de esta semana</button><button aria-pressed="${shopWeek==='next'}" data-shopweek="next">Semana que viene</button></div>
    <div class="seg" role="group" aria-label="Para quién">${ST.profiles.map(p=>`<button aria-pressed="${who.includes(p.id)}" data-shopwho="${p.id}">${esc(p.name)}</button>`).join('')}</div>
    <p class="note">${dates.length?`Del ${esc(fmtDate(dates[0]))} al ${esc(fmtDate(dates[dates.length-1]))} (${dates.length} día${dates.length>1?'s':''}), según el menú elegido en Dieta y las raciones de cada uno.`:'No quedan días esta semana. Mira la semana que viene.'}</p>
-   <div class="row between"><span class="chip ok num">${done} de ${total} en el carro</span><div class="row"><button class="btn ghost sm" data-copyshop="1">Copiar lista</button><button class="btn ghost sm" data-clearshop="1">Desmarcar todo</button></div></div>
+   <p class="small muted"><span class="hd g">●</span> sano <span class="hd y">●</span> aceptable <span class="hd r">●</span> mejor evitar · <span class="revtag">Revisar</span> = elige tú el producto</p>
   </section>
   ${mercaCard(items)}
-  ${groups.map(([c,list])=>`<section class="card"><div class="eyebrow">${CATS[c]}</div><ul class="list">${list.map(it=>{const k=it.n+'|'+it.u;const on=!!shop.checked[k];
-    return `<li class="${on?'done':''}"><label><input type="checkbox" data-shop="${esc(k)}" ${on?'checked':''}><span>${esc(it.n)}</span><span class="q num">${qtyText(it)}${(()=>{const m=MERC.items[k];return m&&m.cost?`<br><span class="pr">${eur(m.cost.eur)}</span>`:''})()}</span></label></li>`}).join('')}</ul></section>`).join('')}
+  ${MANUAL?`<div class="row between"><span class="chip ok num">${done} de ${total} en el carro</span><button class="btn ghost sm" data-clearshop="1">Desmarcar todo</button></div>`:''}
+  ${groups.map(([c,list])=>`<section class="card"><div class="eyebrow">${CATS[c]}</div><div class="slist">${list.map(it=>shopRow(it,shop)).join('')}</div></section>`).join('')}
+  ${rmN?`<p class="note center">${rmN} cosa${rmN>1?'s':''} quitada${rmN>1?'s':''} de la lista. <button class="btn ghost sm" data-unremove="1">Volver a ponerla${rmN>1?'s':''}</button></p>`:''}
   <section class="card"><div class="eyebrow">Otras cosas</div>
    ${(shop.manual||[]).length?`<ul class="list">${shop.manual.map((m,i)=>`<li class="${m.done?'done':''}" style="display:flex;align-items:center"><label style="flex:1"><input type="checkbox" data-manualdone="${i}" ${m.done?'checked':''}><span>${esc(m.n)}</span></label><button class="x" data-delmanual="${i}" aria-label="Quitar ${esc(m.n)}">×</button></li>`).join('')}</ul>`:'<p class="note">Añade aquí lo que no sale del menú: papel de cocina, café, detergente…</p>'}
    <form class="row" data-form="manualshop"><input id="mshop" type="text" placeholder="Añadir cosa" style="flex:1 1 180px" aria-label="Añadir cosa a la lista"><button class="btn ghost" type="submit">Añadir</button></form>
    ${(shop.manual||[]).some(m=>m.done)?'<button class="btn ghost sm" data-cleardone="1">Quitar las ya compradas</button>':''}
   </section>
   ${newsCard()}`;
+}
+function shopRow(it,shop){
+  const k=it.n+'|'+it.u;const on=!!shop.checked[k];const x=MERC.items[k];const p=x&&x.prod;
+  const rev=x&&(x.review||!p);
+  const thumb=p&&p.thumb?`<img class="sthumb" src="${esc(p.thumb)}" alt="" loading="lazy">`:`<span class="sthumb none">?</span>`;
+  return `<div class="srow${on&&MANUAL?' done':''}${rev?' rev':''}">
+   ${MANUAL?`<input type="checkbox" data-shop="${esc(k)}" ${on?'checked':''} aria-label="${esc(it.n)} en el carro">`:''}
+   ${thumb}
+   <div class="sname"><b>${esc(it.n)}</b> <span class="muted num">${qtyText(it)}</span>${rev?' <span class="revtag">Revisar</span>':''}
+    <div class="small muted">${p?hDot(p.health)+' '+esc(p.n)+' · '+eur(x.cost?x.cost.eur:p.price)+(x.cost&&x.cost.packs>1?' ('+x.cost.packs+' uds)':''):(x?'Sin producto: pulsa Cambiar':'')}${x&&x.swapped?' · <b>más barato</b>':''}</div></div>
+   <div class="sbtns"><button class="btn ghost sm" data-mpick="${esc(k)}">Cambiar</button><button class="btn ghost sm del" data-rmshop="${esc(k)}" aria-label="Eliminar ${esc(it.n)}">Eliminar</button></div>
+  </div>${MERC.pick===k?pickPanel(x):''}`;
+}
+function pickPanel(x){
+  return `<div class="mpick"><form class="row" data-form="msearch"><input id="mq" type="text" value="${esc(MERC.q)}" placeholder="Buscar en Mercadona" style="flex:1 1 160px"><button class="btn sm" type="submit">Buscar</button></form>
+   ${MERC.resl.map(r=>`<button class="mres" data-mset="${esc(r.id)}">${r.thumb?`<img src="${esc(r.thumb)}" alt="" loading="lazy">`:''}<span>${hDot(r.health)} ${esc(r.n)}<br><span class="small muted">${esc(r.pack||'')} · ${eur(r.price)}${r.bulk?' ('+eur(r.bulk)+'/'+esc(r.ref)+')':''}${r.hnote?' · '+esc(r.hnote):''}</span></span></button>`).join('')}
+   <div class="row"><button class="btn ghost sm" data-mset="none">No usar ninguno</button>${x&&x.manual?'<button class="btn ghost sm" data-mset="auto">Elegir automáticamente</button>':''}<button class="btn ghost sm" data-mpick="">Cerrar</button></div></div>`;
 }
 function shopText(){
   const shop=ST.shared.shop||{checked:{},manual:[]};const items=buildShop();let tot=0;
@@ -924,6 +939,9 @@ document.addEventListener('click',async e=>{
   if(D.manualdone!==undefined){const s=clone(ST.shared.shop);s.manual[D.manualdone].done=b.checked;return saveShared('shop',s)}
   if(D.delmanual!==undefined){const s=clone(ST.shared.shop);s.manual.splice(Number(D.delmanual),1);return saveShared('shop',s)}
   if(D.cleardone){const s=clone(ST.shared.shop);s.manual=s.manual.filter(m=>!m.done);return saveShared('shop',s)}
+  if(D.shopmanual){MANUAL=!MANUAL;lsSet('shopmanual',MANUAL);return render()}
+  if(D.rmshop){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.removed ||= {};s.removed[D.rmshop]=true;if(MERC.pick===D.rmshop)MERC.pick=null;saveShared('shop',s);toast('Quitado de la lista');return mercaLoad(buildShop(),true)}
+  if(D.unremove){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.removed={};saveShared('shop',s);return mercaLoad(buildShop(),true)}
   if(D.clearshop){const s=clone(ST.shared.shop);s.checked={};(s.manual||[]).forEach(m=>m.done=false);return saveShared('shop',s)}
   if(D.copyshop){const t=shopText();try{if(navigator.share&&/android|iphone|ipad/i.test(navigator.userAgent))await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Lista copiada')}}catch(err){if(err.name!=='AbortError')toast('No se pudo copiar')}return}
   // Notificaciones y recordatorios
