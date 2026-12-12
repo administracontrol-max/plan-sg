@@ -510,8 +510,8 @@ function mercaCard(items){
   if(!st)return '<section class="card"><div class="eyebrow">🛒 Mercadona</div><p class="note">Cargando…</p></section>';
   const shop=ST.shared.shop||{checked:{}};const R=MERC.res||{};
   const rows=items.map(i=>MERC.items[i.n+'|'+i.u]).filter(Boolean);
-  const total=rows.reduce((a,x)=>a+eurOf(x),0);const miss=rows.filter(x=>!x.prod);
-  const left=rows.filter(x=>!shop.checked[x.n+'|'+x.u]).reduce((a,x)=>a+eurOf(x),0);
+  const man=(shop.manual||[]);const total=rows.reduce((a,x)=>a+eurOf(x),0)+man.reduce((a,m)=>a+manAll(m),0);const miss=rows.filter(x=>!x.prod);
+  const left=rows.filter(x=>!shop.checked[x.n+'|'+x.u]).reduce((a,x)=>a+eurOf(x),0)+man.reduce((a,m)=>a+manEur(m),0);
   const when=st.at?new Date(st.at).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):null;
   const bud=Number(String(BUDGET).replace(',','.'))||0;
   const imp=`<details><summary class="small">Catálogo de Mercadona</summary><p class="note" style="margin-top:6px">${st.total?`${st.total.toLocaleString('es-ES')} productos${st.source==='csv'?' (cargados desde vuestro archivo)':''}, del ${esc(when)}.`:'Aún no hay catálogo.'} Puedes cargar el archivo CSV del catálogo o descargarlo de la web.</p>
@@ -531,7 +531,7 @@ function mercaPrompt(){
   const shop=ST.shared.shop||{checked:{},manual:[]};
   const rows=buildShop().filter(i=>!shop.checked[i.n+'|'+i.u]).map(i=>MERC.items[i.n+'|'+i.u]).filter(x=>x&&x.prod);
   const lines=rows.filter(x=>packsOf(x)>0).map(x=>`- ${packsOf(x)} × ${x.prod.n}${x.prod.url?' — '+x.prod.url:''}`);
-  const other=(shop.manual||[]).filter(m=>!m.done).map(m=>'- '+m.n+' (elige tú el producto más parecido)');
+  const other=(shop.manual||[]).filter(m=>!m.done&&!(m.prod&&m.packs===0)).map(m=>m.prod?`- ${m.packs==null?1:m.packs} × ${m.prod.n}${m.prod.url?' — '+m.prod.url:''}`:'- '+m.n+' (elige tú el producto más parecido)');
   return `Abre tienda.mercadona.es (ya tengo puesto mi código postal) y añade a mi cesta estos productos con estas cantidades. Si alguno no está disponible, elige el más parecido y avísame. No finalices la compra ni pagues: solo deja la cesta preparada.\n\n${lines.concat(other).join('\n')}`;
 }
 function newsCard(){
@@ -561,7 +561,7 @@ function viewCompra(){
   ${groups.map(([c,list])=>`<section class="card"><div class="eyebrow">${CATS[c]}</div><div class="slist">${list.map(it=>shopRow(it,shop)).join('')}</div></section>`).join('')}
   ${rmN?`<p class="note center">${rmN} cosa${rmN>1?'s':''} quitada${rmN>1?'s':''} de la lista. <button class="btn ghost sm" data-unremove="1">Volver a ponerla${rmN>1?'s':''}</button></p>`:''}
   <section class="card"><div class="eyebrow">Otras cosas</div>
-   ${(shop.manual||[]).length?`<ul class="list">${shop.manual.map((m,i)=>`<li class="${m.done?'done':''}" style="display:flex;align-items:center"><label style="flex:1"><input type="checkbox" data-manualdone="${i}" ${m.done?'checked':''}><span>${esc(m.n)}</span></label><button class="x" data-delmanual="${i}" aria-label="Quitar ${esc(m.n)}">×</button></li>`).join('')}</ul>`:'<p class="note">Añade aquí lo que no sale del menú: papel de cocina, café, detergente…</p>'}
+   ${(shop.manual||[]).length?`<div class="slist">${shop.manual.map((m,i)=>manualRow(m,i)).join('')}</div>`:'<p class="note">Añade aquí lo que no sale del menú: papel de cocina, café, detergente… y elige el producto de Mercadona.</p>'}
    <form class="row" data-form="manualshop"><input id="mshop" type="text" placeholder="Añadir cosa" style="flex:1 1 180px" aria-label="Añadir cosa a la lista"><button class="btn ghost" type="submit">Añadir</button></form>
    ${(shop.manual||[]).some(m=>m.done)?'<button class="btn ghost sm" data-cleardone="1">Quitar las ya compradas</button>':''}
   </section>
@@ -580,6 +580,19 @@ function shopRow(it,shop){
    <div class="sbtns"><button class="btn ghost sm" data-mpick="${esc(k)}">Cambiar</button><button class="btn ghost sm del" data-rmshop="${esc(k)}" aria-label="Eliminar ${esc(it.n)}">Eliminar</button></div>
   </div>${MERC.pick===k?pickPanel(x):''}`;
 }
+function manualRow(m,i){
+  const k='m:'+i;const p=m.prod;const n=p?(m.packs==null?1:m.packs):0;
+  return `<div class="srow${m.done&&MANUAL?' done':''}${p?'':' rev'}">
+   ${MANUAL?`<input type="checkbox" data-manualdone="${i}" ${m.done?'checked':''} aria-label="${esc(m.n)} en el carro">`:''}
+   ${p&&p.thumb?`<img class="sthumb" src="${esc(p.thumb)}" alt="" loading="lazy">`:'<span class="sthumb none">?</span>'}
+   <div class="sname"><b>${esc(m.n)}</b>${p?'':' <span class="revtag">Revisar</span>'}
+    <div class="small muted">${p?hDot(p.health)+' '+esc(p.n)+' · '+eur(p.price)+'/ud':'Sin producto: pulsa Cambiar para buscarlo'}</div>
+    ${p?`<div class="stepper"><button class="btn ghost sm" data-mpk="${i}" data-d="-1" aria-label="Una unidad menos">−</button><b class="num">${n}</b><button class="btn ghost sm" data-mpk="${i}" data-d="1" aria-label="Una unidad más">+</button><span class="small muted nowrap">${n===1?'unidad':'unidades'} = <b>${eur(round2(n*p.price))}</b></span></div>`:''}</div>
+   <div class="sbtns"><button class="btn ghost sm" data-mpick="${esc(k)}" data-mq="${esc(m.n)}">Cambiar</button><button class="btn ghost sm del" data-delmanual="${i}" aria-label="Eliminar ${esc(m.n)}">Eliminar</button></div>
+  </div>${MERC.pick===k?pickPanel({manual:!!p}):''}`;
+}
+const manEur=m=>m.prod&&!m.done?round2((m.packs==null?1:m.packs)*m.prod.price):0;
+const manAll=m=>m.prod?round2((m.packs==null?1:m.packs)*m.prod.price):0;
 function pickPanel(x){
   return `<div class="mpick"><form class="row" data-form="msearch"><input id="mq" type="text" value="${esc(MERC.q)}" placeholder="Buscar en Mercadona" style="flex:1 1 160px"><button class="btn sm" type="submit">Buscar</button></form>
    ${MERC.resl.map(r=>`<button class="mres" data-mset="${esc(r.id)}">${r.thumb?`<img src="${esc(r.thumb)}" alt="" loading="lazy">`:''}<span>${hDot(r.health)} ${esc(r.n)}<br><span class="small muted">${esc(r.pack||'')} · ${eur(r.price)}${r.bulk?' ('+eur(r.bulk)+'/'+esc(r.ref)+')':''}${r.hnote?' · '+esc(r.hnote):''}</span></span></button>`).join('')}
@@ -588,7 +601,7 @@ function pickPanel(x){
 function shopText(){
   const shop=ST.shared.shop||{checked:{},manual:[]};const items=buildShop();let tot=0;
   const lines=[];for(const c of Object.keys(CATS)){const l=items.filter(i=>i.c===c&&!shop.checked[i.n+'|'+i.u]);if(l.length){lines.push('*'+CATS[c]+'*');l.forEach(i=>{const m=MERC.items[i.n+'|'+i.u];if(m&&m.prod&&!packsOf(m))return;tot+=eurOf(m);lines.push('- '+i.n+' ('+qtyText(i)+')'+(m&&m.prod?' → '+packsOf(m)+' × '+m.prod.n+' · '+eur(eurOf(m)):''))})}}
-  const m=(shop.manual||[]).filter(x=>!x.done);if(m.length){lines.push('*Otras cosas*');m.forEach(x=>lines.push('- '+x.n))}
+  const m=(shop.manual||[]).filter(x=>!x.done&&!(x.prod&&x.packs===0));if(m.length){lines.push('*Otras cosas*');m.forEach(x=>{tot+=manEur(x);lines.push('- '+x.n+(x.prod?' → '+(x.packs==null?1:x.packs)+' × '+x.prod.n+' · '+eur(manEur(x)):''))})}
   if(tot)lines.push('','Total aproximado: '+eur(tot));
   return lines.join('\n');
 }
@@ -935,14 +948,18 @@ document.addEventListener('click',async e=>{
   if(D.mercalist){const t=mercaPrompt();try{await navigator.clipboard.writeText(t)}catch(err){}
     window.open('https://tienda.mercadona.es/','_blank','noopener');MERC.showPrompt=true;render();return toast('Instrucciones copiadas')}
   if(D.mercasync){try{MERC.status=await req('POST','/api/merca/sync')}catch(err){}render();const t=setInterval(async()=>{await mercaLoad(buildShop(),true);if(!MERC.status||!MERC.status.running)clearInterval(t)},8000);return}
-  if(D.mpick!==undefined){MERC.pick=D.mpick||null;MERC.resl=[];MERC.q=D.mpick?D.mpick.split('|')[0]:'';render();if(MERC.pick)mercaSearch();return}
+  if(D.mpick!==undefined){MERC.pick=D.mpick||null;MERC.resl=[];MERC.q=D.mq||(D.mpick?D.mpick.split('|')[0]:'');render();if(MERC.pick)mercaSearch();return}
+  if(D.mset&&MERC.pick&&MERC.pick.startsWith('m:')){const i=Number(MERC.pick.slice(2));const s=clone(ST.shared.shop);const it=s.manual[i];if(!it)return;
+    if(D.mset==='none'||D.mset==='auto'){delete it.prod;delete it.packs}else{const r=MERC.resl.find(x=>String(x.id)===String(D.mset));if(r)it.prod={id:r.id,n:r.n,price:r.price,thumb:r.thumb,url:r.url,health:r.health};it.packs=it.packs||1}
+    MERC.pick=null;return saveShared('shop',s)}
+  if(D.mpk!==undefined){const s=clone(ST.shared.shop);const it=s.manual[Number(D.mpk)];if(!it)return;it.packs=Math.max(0,Math.min(99,(it.packs==null?1:it.packs)+Number(D.d)));return saveShared('shop',s)}
   if(D.mset){const m=clone(ST.shared.mercamap||{});const n=MERC.pick.split('|')[0];if(D.mset==='auto')delete m[n];else m[n]=D.mset;MERC.pick=null;saveShared('mercamap',m);return mercaLoad(buildShop(),true)}
   if(D.update){try{UPD=await req('POST','/api/update')}catch(err){return toast('Sin conexión')}render();toast('Actualización pedida');clearTimeout(updT);updT=setTimeout(loadUpdate,5000);return}
   if(D.shopweek){shopWeek=D.shopweek;return render()}
   if(D.shopwho){const all=ST.profiles.map(p=>p.id);let w=shopWho||all.slice();w=w.includes(D.shopwho)?w.filter(x=>x!==D.shopwho):[...w,D.shopwho];shopWho=w.length?w:all;return render()}
   if(D.shop!==undefined){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.checked ||= {};if(b.checked)s.checked[D.shop]=true;else delete s.checked[D.shop];return saveShared('shop',s)}
   if(D.manualdone!==undefined){const s=clone(ST.shared.shop);s.manual[D.manualdone].done=b.checked;return saveShared('shop',s)}
-  if(D.delmanual!==undefined){const s=clone(ST.shared.shop);s.manual.splice(Number(D.delmanual),1);return saveShared('shop',s)}
+  if(D.delmanual!==undefined){const s=clone(ST.shared.shop);s.manual.splice(Number(D.delmanual),1);MERC.pick=null;return saveShared('shop',s)}
   if(D.cleardone){const s=clone(ST.shared.shop);s.manual=s.manual.filter(m=>!m.done);return saveShared('shop',s)}
   if(D.pk){const x=MERC.items[D.pk];if(!x)return;const s=clone(ST.shared.shop||{checked:{},manual:[]});s.packs ||= {};s.packs[D.pk]=Math.max(0,Math.min(99,packsOf(x)+Number(D.d)));saveShared('shop',s);return}
   if(D.shopmanual){MANUAL=!MANUAL;lsSet('shopmanual',MANUAL);return render()}
@@ -1028,7 +1045,7 @@ document.addEventListener('submit',async e=>{
     curRid=null;draft=null;pf=null;setTab('hoy');return toast(first?'¡Plan creado!':'Datos guardados')}
   if(f==='manual'){const k=parseInt(xKcal,10);if(!xName.trim()||!(k>=0))return toast('Escribe qué es y sus kcal');
     addExtras([{n:xName.trim(),kcal:k,p:0}]);xName='';xKcal='';return toast('Añadido')}
-  if(f==='manualshop'){const v=$('#mshop').value.trim();if(!v)return;const s=clone(ST.shared.shop||{checked:{},manual:[]});(s.manual ||= []).push({n:v.slice(0,80),done:false});saveShared('shop',s);setTimeout(()=>$('#mshop')&&$('#mshop').focus(),0);return}
+  if(f==='manualshop'){const v=$('#mshop').value.trim();if(!v)return;const s=clone(ST.shared.shop||{checked:{},manual:[]});(s.manual ||= []).push({n:v.slice(0,80),done:false});MERC.pick='m:'+(s.manual.length-1);MERC.q=v;MERC.resl=[];saveShared('shop',s);mercaSearch();return}
   if(f!=='weight')return;
   const v=parseFloat(String($('#wkg').value).replace(',','.'));
   if(!(v>30&&v<250))return toast('Escribe un peso válido, por ejemplo 92,5');
