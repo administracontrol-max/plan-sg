@@ -303,6 +303,7 @@ function calendarCard(){
   return `<section class="card"><div class="row between"><div class="eyebrow">Calendario</div>${calOff||calDay!==TODAY?'<button class="btn ghost sm" data-calday="today">Hoy</button>':''}</div>
    <div class="row between"><button class="btn ghost sm" data-calweek="-1" aria-label="Semana anterior">‹</button><b class="small">${esc(lab)}</b><button class="btn ghost sm" data-calweek="1" aria-label="Semana siguiente">›</button></div>
    <div class="week">${strip}</div>
+   <button class="btn ghost sm" data-tabgo="perfil" style="align-self:flex-start">✏️ Cambiar qué día entreno</button>
    <div class="calday"><h3>${esc(parseYmd(d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}${isT?' · hoy':''}</h3>
     ${sessTxt}${plan}
     ${past||isT?`<div class="calbox"><div class="row between"><b>🍽️ Comido</b><span class="num small">${tt.ek} / ${target(d)} kcal · ${tt.ep} g prot.</span></div></div>`:''}
@@ -421,7 +422,8 @@ function viewDieta(){
   const dates=weekDates(Math.floor((parseYmd(dietDay)-parseYmd(weekDates(0)[0]))/(7*864e5)));
   const d=dietDay;const doc=dayDoc(d);const t=totals(d);const tg=target(d);
   const strip=`<div class="row between"><button class="btn ghost sm" data-dietweek="-7" aria-label="Semana anterior">‹</button><b class="small">${esc(fmtDate(dates[0]))} – ${esc(fmtDate(dates[6]))}</b><button class="btn ghost sm" data-dietweek="7" aria-label="Semana siguiente">›</button></div>
-  <div class="week">${dates.map(ds=>{const w=weekInfo(ds);return `<button class="wd ${ds===TODAY?'today':''} ${ds===d?'sel':''}" data-dietday="${ds}"><b>${DAYN[dow(parseYmd(ds))][0]}</b><span class="num">${parseYmd(ds).getDate()}</span><span class="muted">${w.type==='rest'?'Descanso':w.type==='swim'?'Cardio':'Fuerza'}</span><span>${w.type==='rest'?'🌙':'💪'}</span></button>`}).join('')}</div>`;
+  <div class="week">${dates.map(ds=>{const w=weekInfo(ds);return `<button class="wd ${ds===TODAY?'today':''} ${ds===d?'sel':''}" data-dietday="${ds}"><b>${DAYN[dow(parseYmd(ds))][0]}</b><span class="num">${parseYmd(ds).getDate()}</span><span class="muted">${w.type==='rest'?'Descanso':w.type==='swim'?'Cardio':'Fuerza'}</span><span>${w.type==='rest'?'🌙':'💪'}</span></button>`}).join('')}</div>
+  <button class="btn ghost sm" data-tabgo="perfil" style="align-self:flex-start">✏️ Cambiar qué día entreno</button>`;
   void off;
   return `${topbar()}<div><div class="eyebrow">Menú semanal</div><h1>Dieta</h1></div>
   ${statusNote()}
@@ -722,7 +724,7 @@ function viewPerfil(){
    <div class="small">Sexo (para calcular las calorías)</div><div class="seg" role="group" aria-label="Sexo"><button type="button" aria-pressed="${pf.sex!=='M'}" data-pfsex="H">Hombre</button><button type="button" aria-pressed="${pf.sex==='M'}" data-pfsex="M">Mujer</button></div>
    <div class="pfgrid">${num('age','Edad',pf.age,'30')}${num('height','Altura (cm)',pf.height,'175')}${num('start',first?'Peso actual (kg)':'Peso inicial (kg)',pf.start,'80',0.1)}${num('goal','Peso objetivo (kg)',pf.goal,'75',0.1)}</div>
    <div class="small">Días de fuerza a la semana</div><div class="seg" role="group" aria-label="Días de fuerza"><button type="button" aria-pressed="${pf.days==3}" data-pfdays="3">3 días</button><button type="button" aria-pressed="${pf.days!=3}" data-pfdays="4">4 días</button></div>
-   <details ${first?'':'open'}><summary class="small">Qué toca cada día</summary><div class="pfsched">${DAYN.map(([d,name],i)=>`<label class="small" for="pf-s${i}" style="flex-direction:row">${name}</label><select id="pf-s${i}" data-pfs="${i}">${schedOpts().map(([v,l])=>`<option value="${esc(v)}" ${pf.schedule[i]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`).join('')}</div></details>
+   <details ${first?'':'open'}><summary class="small">Qué toca cada día (días de entreno y de descanso)</summary><div class="pfsched">${DAYN.map(([d,name],i)=>`<label class="small" for="pf-s${i}" style="flex-direction:row">${name}</label><select id="pf-s${i}" data-pfs="${i}">${schedOpts().map(([v,l])=>`<option value="${esc(v)}" ${pf.schedule[i]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`).join('')}</div></details>
    ${prev?`<div class="eyebrow">Tu plan</div>${prev}`:'<p class="note">Rellena tus datos y verás aquí tus calorías y proteína.</p>'}
    <button class="btn" type="submit" ${pfValid()?'':'disabled'}>${first?'Crear mi plan':'Guardar cambios'}</button>
   </form>
