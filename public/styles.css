@@ -282,3 +282,7 @@ div.opt{padding:0;overflow:hidden}
 div.opt details.ing{padding:0 14px 10px}
 .dtag{font-size:11.5px;font-weight:700;align-self:flex-start;padding:2px 8px;border-radius:99px;background:var(--surface);color:var(--accent)}
 .dtag.descanso{color:var(--muted)}
+
+.hd{font-size:12px;vertical-align:1px}.hd.g{color:#16a34a}.hd.y{color:#eab308}.hd.r{color:var(--bad)}
+.note.ok{background:#16a34a14;border:1px solid #16a34a40;border-radius:12px;padding:10px 12px;color:var(--fg)}
+.note.bad{background:#ef444414;border:1px solid #ef444440;border-radius:12px;padding:10px 12px;color:var(--fg)}

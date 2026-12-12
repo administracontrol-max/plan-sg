@@ -1,0 +1,283 @@
+{
+ "_": "Cómo buscar cada ingrediente en el catálogo de Mercadona: q = palabras del nombre, cat = categoría (regex), not = excluir (regex), pref = preferir (regex)",
+ "Copos de avena": {
+  "q": "copos avena",
+  "cat": "Cereales",
+  "not": "chocolate|crunchy|galleta"
+ },
+ "Queso fresco batido 0%": {
+  "q": "queso fresco batido"
+ },
+ "Plátano": {
+  "q": "plátano",
+  "cat": "Fruta",
+  "not": "macho"
+ },
+ "Crema de cacahuete": {
+  "q": "cacahuete tostado",
+  "not": "turr|chocolat|choco|miel|frito",
+  "pref": "sal añadida|0%"
+ },
+ "Pan integral": {
+  "q": "pan molde integral",
+  "cat": "Panader",
+  "pref": "100%"
+ },
+ "Huevos": {
+  "q": "huevos",
+  "cat": "Huevos",
+  "not": "codorniz|cocidos|chocolate"
+ },
+ "Tomate": {
+  "q": "tomate",
+  "cat": "Fruta",
+  "not": "cherry|seco|pera"
+ },
+ "Fruta": {
+  "q": "manzana",
+  "cat": "Fruta"
+ },
+ "Claras de huevo": {
+  "q": "claras huevo"
+ },
+ "Yogur +Proteínas": {
+  "q": "postre lácteo natural +proteínas"
+ },
+ "Muesli": {
+  "q": "muesli",
+  "not": "chocolate",
+  "pref": "sin azúcares"
+ },
+ "Pechuga de pavo en lonchas": {
+  "q": "pechuga pavo lonchas",
+  "cat": "Charcut"
+ },
+ "Queso fresco 0% tipo Burgos": {
+  "q": "queso fresco burgos",
+  "pref": "0%|desnatado"
+ },
+ "Leche desnatada": {
+  "q": "leche desnatada",
+  "cat": "leche",
+  "not": "polvo|chocolate|batido"
+ },
+ "Leche semidesnatada": {
+  "q": "leche semidesnatada",
+  "cat": "leche",
+  "not": "polvo|chocolate|batido|sin lactosa"
+ },
+ "Aguacate": {
+  "q": "aguacate",
+  "cat": "Fruta"
+ },
+ "Jamón serrano": {
+  "q": "jamón serrano",
+  "cat": "Charcut",
+  "not": "pieza|deshuesado|\\b[5-9]\\.\\d+ ?kg",
+  "pref": "sin aditivos|lonchas"
+ },
+ "Aceite de oliva": {
+  "q": "aceite oliva virgen extra",
+  "cat": "Aceite"
+ },
+ "Aceite de oliva virgen extra": {
+  "q": "aceite oliva virgen extra",
+  "cat": "Aceite"
+ },
+ "Skyr natural": {
+  "q": "yogur griego natural ligero",
+  "cat": "Postres"
+ },
+ "Frutos rojos congelados": {
+  "q": "frutos rojos",
+  "cat": "Congel"
+ },
+ "Nueces": {
+  "q": "nuez natural pelada",
+  "cat": "Aperitivos"
+ },
+ "Cereales integrales": {
+  "q": "cereales copos integral",
+  "cat": "Cereales",
+  "not": "chocolate|bañad",
+  "pref": "0% azúcares"
+ },
+ "Tomate triturado": {
+  "q": "tomate triturado",
+  "cat": "Conservas|Aceite"
+ },
+ "Mermelada sin azúcar": {
+  "q": "mermelada",
+  "pref": "sin azúcar|0%"
+ },
+ "Loncha de queso light": {
+  "q": "queso lonchas light",
+  "cat": "Charcut"
+ },
+ "Miel": {
+  "q": "miel flores",
+  "cat": "Azúcar"
+ },
+ "Almendras": {
+  "q": "almendra natural",
+  "cat": "Aperitivos"
+ },
+ "Tortitas de arroz": {
+  "q": "tortitas arroz",
+  "not": "chocolate|yogur"
+ },
+ "Pechuga de pollo": {
+  "q": "filetes pechuga pollo",
+  "cat": "Carne",
+  "not": "marinad|empanad|hierbas"
+ },
+ "Vasitos de arroz basmati": {
+  "q": "arroz cocido basmati"
+ },
+ "Ensalada en bolsa (ración)": {
+  "q": "lechuga romana cortada lavada",
+  "cat": "Fruta"
+ },
+ "Pasta": {
+  "q": "macarrón",
+  "cat": "Arroz"
+ },
+ "Latas de atún al natural": {
+  "q": "atún natural",
+  "cat": "Conservas"
+ },
+ "Tomate frito": {
+  "q": "tomate frito sin azúcares añadidos"
+ },
+ "Queso rallado": {
+  "q": "queso rallado",
+  "cat": "Charcut"
+ },
+ "Salmón": {
+  "q": "salmón",
+  "cat": "Marisco|Congel",
+  "not": "ahumad|marinad|taquito|paté|medallones|croqueta|elaborado"
+ },
+ "Patata": {
+  "q": "patata",
+  "cat": "Fruta",
+  "not": "frita|bolsa"
+ },
+ "Verduras congeladas para saltear": {
+  "q": "salteado verduras",
+  "cat": "Congel",
+  "not": "asadas|pollo|salchicha|gambas"
+ },
+ "Carne picada de vacuno 5%": {
+  "q": "carne picada vacuno",
+  "cat": "Carne",
+  "not": "cerdo"
+ },
+ "Bolsa de verduras para wok": {
+  "q": "wok verduras",
+  "cat": "Congel"
+ },
+ "Salsa de soja": {
+  "q": "salsa soja"
+ },
+ "Lentejas cocidas (bote)": {
+  "q": "lenteja cocida"
+ },
+ "Taquitos de pechuga de pavo": {
+  "q": "filetes pechuga pavo",
+  "cat": "Carne"
+ },
+ "Sofrito de tomate": {
+  "q": "tomate frito sin azúcares añadidos"
+ },
+ "Garbanzos cocidos (bote)": {
+  "q": "garbanzo cocido"
+ },
+ "Pepino": {
+  "q": "pepino",
+  "cat": "Fruta"
+ },
+ "Leche de coco light": {
+  "q": "bebida coco"
+ },
+ "Cebolla": {
+  "q": "cebollas",
+  "cat": "Fruta",
+  "not": "tiernas"
+ },
+ "Arroz basmati": {
+  "q": "arroz basmati",
+  "cat": "Arroz",
+  "not": "cocido"
+ },
+ "Cuscús": {
+  "q": "cous cous"
+ },
+ "Hummus": {
+  "q": "hummus"
+ },
+ "Zanahorias": {
+  "q": "zanahorias",
+  "cat": "Fruta"
+ },
+ "Espinacas": {
+  "q": "espinaca",
+  "cat": "Fruta|Congel"
+ },
+ "Merluza o bacalao congelado": {
+  "q": "merluza",
+  "cat": "Congel",
+  "not": "fingers|rebozad|empanad|croqueta|varitas|elaborado"
+ },
+ "Verduras para horno": {
+  "q": "parrillada verduras",
+  "cat": "Congel"
+ },
+ "Burger meat de pollo": {
+  "q": "burger pollo",
+  "cat": "Carne",
+  "not": "crunchy|mini"
+ },
+ "Gambas peladas congeladas": {
+  "q": "gamba pelada cruda",
+  "cat": "Congel"
+ },
+ "Champiñones": {
+  "q": "champiñón",
+  "cat": "Fruta",
+  "not": "laminad"
+ },
+ "Queso parmesano": {
+  "q": "queso grana padano"
+ },
+ "Picatostes": {
+  "q": "picatostes"
+ },
+ "Salsa César light": {
+  "q": "salsa césar"
+ },
+ "Crema de verduras (brick)": {
+  "q": "crema verduras",
+  "cat": "Conservas"
+ },
+ "Salmón ahumado": {
+  "q": "salmón ahumado",
+  "not": "taquito"
+ },
+ "Tortillas de trigo": {
+  "q": "tortillas trigo"
+ },
+ "Mozzarella light": {
+  "q": "mozzarella light"
+ },
+ "Boniato": {
+  "q": "batata",
+  "cat": "Fruta",
+  "not": "microondas"
+ },
+ "Yogur natural": {
+  "q": "yogur natural",
+  "cat": "Postres",
+  "not": "azúcar|líquido|griego"
+ }
+}

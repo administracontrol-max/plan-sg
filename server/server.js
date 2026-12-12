@@ -117,6 +117,13 @@ function send(res, code, body, headers = {}) {
   res.writeHead(code, { 'Content-Type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
   res.end(isObj ? JSON.stringify(body) : body);
 }
+function readText(req, max) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > max) { reject(new Error('too_big')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8'))); req.on('error', reject);
+  });
+}
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
@@ -189,7 +196,11 @@ async function api(req, res, p) {
   if (p === '/api/merca/status' && m === 'GET') return send(res, 200, { ...MERCA.status(), news: MERCA.news() });
   if (p === '/api/merca/sync' && m === 'POST') { MERCA.sync(); return send(res, 200, MERCA.status()); }
   if (p === '/api/merca/search' && m === 'GET') return send(res, 200, { items: MERCA.search(new URL(req.url, 'http://x').searchParams.get('q') || '') });
-  if (p === '/api/merca/match' && m === 'POST') { const b = await readJson(req); return send(res, 200, { items: MERCA.match(Array.isArray(b.items) ? b.items : [], sharedGet('mercamap') || {}) }); }
+  if (p === '/api/merca/match' && m === 'POST') { const b = await readJson(req); return send(res, 200, MERCA.match(Array.isArray(b.items) ? b.items : [], sharedGet('mercamap') || {}, b.mode === 'lowcost' ? 'lowcost' : 'normal', Number(b.budget) || 0)); }
+  if (p === '/api/merca/import' && m === 'POST') {
+    const text = await readText(req, 20e6);
+    try { return send(res, 200, MERCA.importCsv(text)); } catch (e) { return send(res, 400, { error: e.message }); }
+  }
   if (p === '/api/update' && m === 'GET') return send(res, 200, await updateInfo());
   if (p === '/api/update' && m === 'POST') {
     fs.writeFileSync(path.join(DATA_DIR, 'update-request'), String(now()));
