@@ -494,6 +494,10 @@ let MERC={status:null,key:'',items:{},busy:false,pick:null,res:{items:[]},resl:[
 const eur=n=>n==null?'':n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 let SHOPMODE=lsGet('shopmode','normal'),BUDGET=lsGet('budget',''),MANUAL=!!lsGet('shopmanual',false);
 const hDot=h=>h==null?'':h>=75?'<span class="hd g" title="Sano">●</span>':h>=50?'<span class="hd y" title="Aceptable">●</span>':'<span class="hd r" title="Mejor evitar">●</span>';
+// Unidades a comprar: las que calcula la app, o las que elijáis con − / +
+function packsOf(x){const o=((ST.shared.shop||{}).packs||{})[x.n+'|'+x.u];return o!=null?o:(x.cost?x.cost.packs:x.prod?1:0)}
+function eurOf(x){return x&&x.prod?round2(packsOf(x)*x.prod.price):0}
+function round2(n){return Math.round(n*100)/100}
 async function mercaLoad(items,force){
   const key=JSON.stringify(items.map(i=>[i.n,i.u,Math.round(i.q)]))+JSON.stringify(ST.shared.mercamap||{})+SHOPMODE+BUDGET;
   if(MERC.busy||(!force&&key===MERC.key))return;MERC.busy=true;MERC.key=key;
@@ -506,8 +510,8 @@ function mercaCard(items){
   if(!st)return '<section class="card"><div class="eyebrow">🛒 Mercadona</div><p class="note">Cargando…</p></section>';
   const shop=ST.shared.shop||{checked:{}};const R=MERC.res||{};
   const rows=items.map(i=>MERC.items[i.n+'|'+i.u]).filter(Boolean);
-  const total=rows.reduce((a,x)=>a+(x.cost?x.cost.eur:0),0);const miss=rows.filter(x=>!x.prod);
-  const left=rows.filter(x=>x.cost&&!shop.checked[x.n+'|'+x.u]).reduce((a,x)=>a+x.cost.eur,0);
+  const total=rows.reduce((a,x)=>a+eurOf(x),0);const miss=rows.filter(x=>!x.prod);
+  const left=rows.filter(x=>!shop.checked[x.n+'|'+x.u]).reduce((a,x)=>a+eurOf(x),0);
   const when=st.at?new Date(st.at).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):null;
   const bud=Number(String(BUDGET).replace(',','.'))||0;
   const imp=`<details><summary class="small">Catálogo de Mercadona</summary><p class="note" style="margin-top:6px">${st.total?`${st.total.toLocaleString('es-ES')} productos${st.source==='csv'?' (cargados desde vuestro archivo)':''}, del ${esc(when)}.`:'Aún no hay catálogo.'} Puedes cargar el archivo CSV del catálogo o descargarlo de la web.</p>
@@ -526,7 +530,7 @@ function mercaCard(items){
 function mercaPrompt(){
   const shop=ST.shared.shop||{checked:{},manual:[]};
   const rows=buildShop().filter(i=>!shop.checked[i.n+'|'+i.u]).map(i=>MERC.items[i.n+'|'+i.u]).filter(x=>x&&x.prod);
-  const lines=rows.map(x=>`- ${x.cost?x.cost.packs:1} × ${x.prod.n}${x.prod.url?' — '+x.prod.url:''}`);
+  const lines=rows.filter(x=>packsOf(x)>0).map(x=>`- ${packsOf(x)} × ${x.prod.n}${x.prod.url?' — '+x.prod.url:''}`);
   const other=(shop.manual||[]).filter(m=>!m.done).map(m=>'- '+m.n+' (elige tú el producto más parecido)');
   return `Abre tienda.mercadona.es (ya tengo puesto mi código postal) y añade a mi cesta estos productos con estas cantidades. Si alguno no está disponible, elige el más parecido y avísame. No finalices la compra ni pagues: solo deja la cesta preparada.\n\n${lines.concat(other).join('\n')}`;
 }
@@ -571,7 +575,8 @@ function shopRow(it,shop){
    ${MANUAL?`<input type="checkbox" data-shop="${esc(k)}" ${on?'checked':''} aria-label="${esc(it.n)} en el carro">`:''}
    ${thumb}
    <div class="sname"><b>${esc(it.n)}</b> <span class="muted num">${qtyText(it)}</span>${rev?' <span class="revtag">Revisar</span>':''}
-    <div class="small muted">${p?hDot(p.health)+' '+esc(p.n)+' · '+eur(x.cost?x.cost.eur:p.price)+(x.cost&&x.cost.packs>1?' ('+x.cost.packs+' uds)':''):(x?'Sin producto: pulsa Cambiar':'')}${x&&x.swapped?' · <b>más barato</b>':''}</div></div>
+    <div class="small muted">${p?hDot(p.health)+' '+esc(p.n)+' · '+eur(p.price)+'/ud':(x?'Sin producto: pulsa Cambiar':'')}${x&&x.swapped?' · <b>más barato</b>':''}</div>
+    ${p?`<div class="stepper"><button class="btn ghost sm" data-pk="${esc(k)}" data-d="-1" aria-label="Una unidad menos">−</button><b class="num">${packsOf(x)}</b><button class="btn ghost sm" data-pk="${esc(k)}" data-d="1" aria-label="Una unidad más">+</button><span class="small muted nowrap">${packsOf(x)===1?'unidad':'unidades'} = <b>${eur(eurOf(x))}</b></span></div>`:''}</div>
    <div class="sbtns"><button class="btn ghost sm" data-mpick="${esc(k)}">Cambiar</button><button class="btn ghost sm del" data-rmshop="${esc(k)}" aria-label="Eliminar ${esc(it.n)}">Eliminar</button></div>
   </div>${MERC.pick===k?pickPanel(x):''}`;
 }
@@ -582,7 +587,7 @@ function pickPanel(x){
 }
 function shopText(){
   const shop=ST.shared.shop||{checked:{},manual:[]};const items=buildShop();let tot=0;
-  const lines=[];for(const c of Object.keys(CATS)){const l=items.filter(i=>i.c===c&&!shop.checked[i.n+'|'+i.u]);if(l.length){lines.push('*'+CATS[c]+'*');l.forEach(i=>{const m=MERC.items[i.n+'|'+i.u];if(m&&m.cost)tot+=m.cost.eur;lines.push('- '+i.n+' ('+qtyText(i)+')'+(m&&m.prod?' → '+(m.cost&&m.cost.packs>1?m.cost.packs+' × ':'')+m.prod.n+' · '+eur(m.cost?m.cost.eur:m.prod.price):''))})}}
+  const lines=[];for(const c of Object.keys(CATS)){const l=items.filter(i=>i.c===c&&!shop.checked[i.n+'|'+i.u]);if(l.length){lines.push('*'+CATS[c]+'*');l.forEach(i=>{const m=MERC.items[i.n+'|'+i.u];if(m&&m.prod&&!packsOf(m))return;tot+=eurOf(m);lines.push('- '+i.n+' ('+qtyText(i)+')'+(m&&m.prod?' → '+packsOf(m)+' × '+m.prod.n+' · '+eur(eurOf(m)):''))})}}
   const m=(shop.manual||[]).filter(x=>!x.done);if(m.length){lines.push('*Otras cosas*');m.forEach(x=>lines.push('- '+x.n))}
   if(tot)lines.push('','Total aproximado: '+eur(tot));
   return lines.join('\n');
@@ -939,6 +944,7 @@ document.addEventListener('click',async e=>{
   if(D.manualdone!==undefined){const s=clone(ST.shared.shop);s.manual[D.manualdone].done=b.checked;return saveShared('shop',s)}
   if(D.delmanual!==undefined){const s=clone(ST.shared.shop);s.manual.splice(Number(D.delmanual),1);return saveShared('shop',s)}
   if(D.cleardone){const s=clone(ST.shared.shop);s.manual=s.manual.filter(m=>!m.done);return saveShared('shop',s)}
+  if(D.pk){const x=MERC.items[D.pk];if(!x)return;const s=clone(ST.shared.shop||{checked:{},manual:[]});s.packs ||= {};s.packs[D.pk]=Math.max(0,Math.min(99,packsOf(x)+Number(D.d)));saveShared('shop',s);return}
   if(D.shopmanual){MANUAL=!MANUAL;lsSet('shopmanual',MANUAL);return render()}
   if(D.rmshop){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.removed ||= {};s.removed[D.rmshop]=true;if(MERC.pick===D.rmshop)MERC.pick=null;saveShared('shop',s);toast('Quitado de la lista');return mercaLoad(buildShop(),true)}
   if(D.unremove){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.removed={};saveShared('shop',s);return mercaLoad(buildShop(),true)}

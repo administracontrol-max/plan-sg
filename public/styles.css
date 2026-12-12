@@ -300,3 +300,7 @@ div.opt details.ing{padding:0 14px 10px}
 .revtag{display:inline-block;font-size:11px;font-weight:700;color:#b91c1c;background:#fecaca;border-radius:6px;padding:0 6px}
 .shopbtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.shopbtns .btn{font-size:12px;padding:8px 6px;line-height:1.2;white-space:normal;text-align:center;justify-content:center}
 .center{text-align:center}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:6px}
+.stepper .btn{width:30px;height:30px;padding:0;min-height:0;font-size:18px;line-height:1;border-radius:9px;justify-content:center}
+.stepper b.num{min-width:16px;text-align:center}
+.nowrap{white-space:nowrap}
