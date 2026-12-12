@@ -277,8 +277,8 @@
    ]
   },
   "swim": {
-   "name": "Natación o bici",
-   "short": "Natación o bici",
+   "name": "Cardio",
+   "short": "Cardio",
    "min": 40,
    "ex": [
     {

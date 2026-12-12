@@ -260,3 +260,20 @@ details[open] summary::before{transform:rotate(90deg)}
 .rstats{gap:10px}
 .calday h3{text-transform:none}
 .calday h3::first-letter{text-transform:uppercase}
+details.mode{padding:0;overflow:hidden}
+details.mode>summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:var(--fg);font-weight:800}
+details.mode>summary::before{display:none}
+details.mode>summary .small{color:var(--accent)}
+details.mode[open]{padding-bottom:14px}
+details.mode[open]>:not(summary){margin:0 14px}
+details.mode .seg button{white-space:normal}
+.rpick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rpick button{border:0;border-radius:14px;padding:10px 4px;background:var(--surface);color:var(--fg);font-size:12px;font-weight:700;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+.rpick button small{font-size:9px;letter-spacing:.06em;color:var(--food);font-weight:800}
+.rpick button.plan{box-shadow:inset 0 0 0 2px var(--food),var(--shadow);background:var(--food-soft)}
+.rpick button[aria-pressed=true]{background:var(--grad);color:#fff;box-shadow:0 6px 14px -6px rgba(109,93,252,.7)}
+.rpick button[aria-pressed=true] small{color:#fff}
+.modgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modgrid button{border:0;border-radius:14px;padding:10px 4px;background:var(--surface-2);color:var(--fg);font-weight:700;font-size:13px}
+.modgrid button[aria-pressed=true]{background:var(--grad);color:#fff}
+.lens+.small{margin-top:4px}
