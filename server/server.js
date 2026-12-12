@@ -180,6 +180,11 @@ async function api(req, res, p) {
   if (p === '/api/merca/sync' && m === 'POST') { MERCA.sync(); return send(res, 200, MERCA.status()); }
   if (p === '/api/merca/search' && m === 'GET') return send(res, 200, { items: MERCA.search(new URL(req.url, 'http://x').searchParams.get('q') || '') });
   if (p === '/api/merca/match' && m === 'POST') { const b = await readJson(req); return send(res, 200, { items: MERCA.match(Array.isArray(b.items) ? b.items : [], sharedGet('mercamap') || {}) }); }
+  if (p === '/api/update' && m === 'GET') return send(res, 200, await updateInfo());
+  if (p === '/api/update' && m === 'POST') {
+    fs.writeFileSync(path.join(DATA_DIR, 'update-request'), String(now()));
+    return send(res, 200, await updateInfo());
+  }
   if (p === '/api/rev' && m === 'GET') return send(res, 200, { rev: rev() });
 
   let mm;
@@ -246,6 +251,28 @@ async function api(req, res, p) {
 
 // ---------- Estimación con IA (opcional) ----------
 let anthropic = null;
+// ---------- Botón «Actualizar la app» ----------
+// La app solo deja un aviso en DATA_DIR; un pequeño script de la VPS (deploy/update-watch.sh) hace la actualización.
+const REPO = process.env.GITHUB_REPO || 'administracontrol-max/plan-sg';
+let latestCache = { at: 0, v: null };
+async function latestCommit() {
+  if (Date.now() - latestCache.at < 10 * 60e3) return latestCache.v;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { 'User-Agent': 'plan-sg', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(8000) });
+    if (r.ok) { const j = await r.json(); latestCache = { at: Date.now(), v: { commit: j.sha, date: j.commit.committer.date, msg: j.commit.message.split('\n')[0] } }; }
+    else latestCache.at = Date.now() - 8 * 60e3;
+  } catch (e) { latestCache.at = Date.now() - 8 * 60e3; }
+  return latestCache.v;
+}
+async function updateInfo() {
+  const rd = f => { try { return fs.readFileSync(path.join(DATA_DIR, f), 'utf8'); } catch (e) { return null; } };
+  let status = null; try { status = JSON.parse(rd('update-status.json')); } catch (e) { }
+  let alive = false; try { alive = Date.now() - fs.statSync(path.join(DATA_DIR, 'update-watch.alive')).mtimeMs < 3 * 60e3; } catch (e) { }
+  const latest = await latestCommit();
+  return { status, watcher: alive, requested: rd('update-request') != null, latest,
+    available: !!(latest && status && status.commit && latest.commit !== status.commit) };
+}
+
 async function estimate(text) {
   if (!process.env.ANTHROPIC_API_KEY) return { error: 'no_ai' };
   if (!text.trim()) return { items: [] };

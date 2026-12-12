@@ -1,5 +1,5 @@
 // Service worker: caché básica para abrir sin conexión + notificaciones push.
-const CACHE = 'plansg-v6';
+const CACHE = 'plansg-v7';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/figures.js', '/howto.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

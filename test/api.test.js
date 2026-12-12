@@ -59,3 +59,10 @@ test('recordatorios', () => {
   assert.match(buildReminder(p, { type: 'comida', slot: 'com' }, lunes).title, /Comida/);
   assert.ok(buildReminder(p, { type: 'motivacion' }, lunes).body.length > 5);
 });
+test('botón de actualizar: deja el aviso para la VPS', async () => {
+  let r = (await call('GET', '/api/update')).json;
+  assert.equal(r.requested, false); assert.equal(r.watcher, false);
+  r = (await call('POST', '/api/update')).json;
+  assert.equal(r.requested, true);
+  assert.ok(fs.existsSync(path.join(process.env.DATA_DIR, 'update-request')));
+});

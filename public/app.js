@@ -205,7 +205,7 @@ function extrasCard(){
 // ---------- Vistas comunes ----------
 let tab='hoy';
 const TABS=['hoy','entreno','dieta','compra','progreso','ajustes','perfil','rutinas','platos','picoteo'];
-function setTab(t){tab=TABS.includes(t)?t:'hoy';if(tab==='perfil')pf=null;if(tab==='rutinas'||tab==='platos'||tab==='picoteo')tpl=null;if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0)}
+function setTab(t){tab=TABS.includes(t)?t:'hoy';if(tab==='ajustes')UPD=null;if(tab==='perfil')pf=null;if(tab==='rutinas'||tab==='platos'||tab==='picoteo')tpl=null;if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
 function topbar(){return `<div class="topbar"><span class="brand"><span class="logo" aria-hidden="true">SG</span>Plan SG</span><button class="who" data-tabgo="ajustes" aria-label="Ajustes"><span class="avatar sm">${esc((P.name||'?')[0].toUpperCase())}</span><span>${esc(P.name)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>`}
 function ring(val,max,label,sub,cls){const pc=Math.max(0,Math.min(1,max?val/max:0));const R=42,C=2*Math.PI*R;
@@ -572,6 +572,26 @@ async function disablePush(){
     if(sub){await req('POST','/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe()}
     pushState='off';render();toast('Notificaciones desactivadas en este móvil')}catch(e){toast('No se pudo desactivar')}
 }
+let UPD=null,updT=null;
+async function loadUpdate(){try{UPD=await req('GET','/api/update')}catch(e){if(UPD)UPD.offline=true}if(tab==='ajustes')render();
+  clearTimeout(updT);if(UPD&&(UPD.requested||(UPD.status&&UPD.status.state==='running')||UPD.offline))updT=setTimeout(loadUpdate,5000)}
+function updateCard(){
+  if(!UPD){setTimeout(loadUpdate,0);return '<section class="card"><div class="eyebrow">Actualizar la app</div><p class="note">Comprobando…</p></section>'}
+  const st=UPD.status||{};const d=x=>x?new Date(x).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  const busy=UPD.requested||st.state==='running'||UPD.offline;
+  let msg;
+  if(!UPD.watcher&&!busy)msg='<p class="note">Falta activar el botón en el servidor (se hace una sola vez).</p>';
+  else if(UPD.offline)msg='<p class="note">⏳ La app se está reiniciando con la versión nueva… espera un momento.</p>';
+  else if(UPD.requested)msg='<p class="note">⏳ Pedido. Empieza en menos de un minuto…</p>';
+  else if(st.state==='running')msg='<p class="note">⏳ Actualizando… tarda 1-2 minutos. No hace falta que esperes aquí.</p>';
+  else if(st.state==='error')msg=`<p class="note" style="color:var(--bad)">❌ La última actualización falló (${esc(d(st.at))}). Prueba otra vez o avisa a Claude.</p><details><summary class="small">Ver detalle</summary><pre class="log2">${esc(st.log||'')}</pre></details>`;
+  else if(UPD.available)msg=`<p class="note">🆕 Hay una versión nueva: <b>${esc(UPD.latest.msg)}</b></p>`;
+  else if(!UPD.latest)msg=`<p class="note">Versión instalada${st.at?' el '+esc(d(st.at)):''}. Pulsa el botón para traer la última.</p>`;
+  else msg=`<p class="note">✅ Tienes la última versión${st.at?' (actualizada el '+esc(d(st.at))+')':''}.</p>`;
+  return `<section class="card"><div class="row between"><div class="eyebrow">Actualizar la app</div>${UPD.available&&!busy?'<span class="chip food">Nueva versión</span>':''}</div>${msg}
+   ${UPD.watcher&&!busy?`<button class="btn ${UPD.available?'':'ghost'}" data-update="1">${UPD.available?'Actualizar ahora':'Buscar y actualizar'}</button>`:''}
+   ${!busy?'':'<p class="note">Cuando termine, cierra la app y vuelve a abrirla para ver los cambios.</p>'}</section>`;
+}
 function viewAjustes(){
   const rems=P.reminders||[];
   const isIOS=/iphone|ipad/i.test(navigator.userAgent);const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -596,6 +616,7 @@ function viewAjustes(){
   <section class="card"><div class="eyebrow">Plantillas compartidas</div>
    <p class="note">Las rutinas y los platos son comunes para los dos. Cada uno elige qué hace cada día.</p>
    <div class="row"><button class="btn ghost" data-tabgo="rutinas">Editar rutinas</button><button class="btn ghost" data-tabgo="platos">Editar platos</button><button class="btn ghost" data-tabgo="picoteo">Editar picoteo</button></div></section>
+  ${updateCard()}
   <section class="card"><div class="eyebrow">Cuenta</div>
    <div class="row"><button class="btn ghost" data-switch="1">Cambiar de persona</button><button class="btn ghost" data-logout="1">Cerrar sesión</button></div>
    <details><summary class="small">Cambiar la contraseña</summary><form class="col" data-form="pass" style="margin-top:10px">
@@ -783,6 +804,7 @@ document.addEventListener('click',async e=>{
   if(D.mercasync){try{MERC.status=await req('POST','/api/merca/sync')}catch(err){}render();const t=setInterval(async()=>{await mercaLoad(buildShop(),true);if(!MERC.status||!MERC.status.running)clearInterval(t)},8000);return}
   if(D.mpick!==undefined){MERC.pick=D.mpick||null;MERC.res=[];MERC.q=D.mpick?D.mpick.split('|')[0]:'';render();if(MERC.pick)mercaSearch();return}
   if(D.mset){const m=clone(ST.shared.mercamap||{});const n=MERC.pick.split('|')[0];if(D.mset==='auto')delete m[n];else m[n]=D.mset;MERC.pick=null;saveShared('mercamap',m);return mercaLoad(buildShop(),true)}
+  if(D.update){try{UPD=await req('POST','/api/update')}catch(err){return toast('Sin conexión')}render();toast('Actualización pedida');clearTimeout(updT);updT=setTimeout(loadUpdate,5000);return}
   if(D.shopweek){shopWeek=D.shopweek;return render()}
   if(D.shopwho){const all=ST.profiles.map(p=>p.id);let w=shopWho||all.slice();w=w.includes(D.shopwho)?w.filter(x=>x!==D.shopwho):[...w,D.shopwho];shopWho=w.length?w:all;return render()}
   if(D.shop!==undefined){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.checked ||= {};if(b.checked)s.checked[D.shop]=true;else delete s.checked[D.shop];return saveShared('shop',s)}
