@@ -212,3 +212,13 @@ details[open] summary::before{transform:rotate(90deg)}
 .mode .seg,.cook .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
 .mode .seg button,.cook .seg button{white-space:normal;padding:8px 4px;line-height:1.2}
 .mode .seg button .muted,.cook .seg button .muted{display:block}
+/* Mercadona */
+.money{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.money>div{background:var(--food-soft);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column}
+.money b{font-family:var(--display);font-size:26px;font-weight:800;color:var(--food);line-height:1.1}
+.list .pr{color:var(--food);font-weight:700;font-size:12px}
+.mlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 10px;background:var(--surface-2);border-radius:14px}
+.mpick{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.mres{display:flex;gap:10px;align-items:center;text-align:left;border:0;background:var(--surface-2);color:var(--fg);border-radius:12px;padding:8px;font-size:13px}
+.mres img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#fff;flex:0 0 auto}

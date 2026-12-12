@@ -413,12 +413,49 @@ function qtyText(it){
   if(it.u==='ml')return it.q>=1000?fmt1(it.q/1000).replace(/,0$/,'')+' l':Math.round(it.q)+' ml';
   return Math.ceil(it.q)+(it.u&&it.u!=='ud'?' '+it.u:'');
 }
+// ---------- Mercadona ----------
+let MERC={status:null,key:'',items:{},busy:false,pick:null,res:[],q:''};
+const eur=n=>n==null?'':n.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+async function mercaLoad(items,force){
+  const key=JSON.stringify(items.map(i=>[i.n,i.u,Math.round(i.q)]))+JSON.stringify(ST.shared.mercamap||{});
+  if(MERC.busy||(!force&&key===MERC.key))return;MERC.busy=true;MERC.key=key;
+  try{const [st,m]=await Promise.all([req('GET','/api/merca/status'),items.length?req('POST','/api/merca/match',{items:items.map(i=>({n:i.n,u:i.u,q:i.q}))}):{items:[]}]);
+    MERC.status=st;MERC.items={};m.items.forEach(x=>MERC.items[x.n+'|'+x.u]=x)}catch(e){}
+  MERC.busy=false;if(tab==='compra')render();
+}
+function mercaCard(items){
+  const st=MERC.status;
+  if(!st)return '<section class="card"><div class="eyebrow">🛒 Precios de Mercadona</div><p class="note">Cargando…</p></section>';
+  const shop=ST.shared.shop||{checked:{}};
+  const rows=items.map(i=>MERC.items[i.n+'|'+i.u]).filter(Boolean);
+  const total=rows.reduce((a,x)=>a+(x.cost?x.cost.eur:0),0);const miss=rows.filter(x=>!x.prod);
+  const left=rows.filter(x=>x.cost&&!shop.checked[x.n+'|'+x.u]).reduce((a,x)=>a+x.cost.eur,0);
+  const when=st.at?new Date(st.at).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):null;
+  let body;
+  if(!st.total)body=`<p class="note">${st.running?'Descargando el catálogo de Mercadona… tarda un par de minutos.':st.ok===false?'No se pudo descargar el catálogo ('+esc(st.err||'error')+'). Se reintentará mañana.':'El catálogo se descarga solo una vez al mes. Aún no se ha hecho.'}</p>${st.running?'':'<button class="btn ghost sm" data-mercasync="1">Descargar ahora</button>'}`;
+  else body=`<div class="money"><div><span class="small muted">Esta compra</span><b class="num">~${eur(total)}</b></div><div><span class="small muted">Falta por comprar</span><b class="num">~${eur(left)}</b></div></div>
+   <p class="note">Aproximado, con los envases enteros que hay que comprar. Precios de Mercadona (CP ${esc(st.cp)}) del ${esc(when)} · ${st.total.toLocaleString('es-ES')} productos.${miss.length?' '+miss.length+' ingrediente'+(miss.length>1?'s':'')+' sin producto asignado.':''}</p>
+   <details><summary class="small">Ver o cambiar qué producto se usa</summary><div class="mlist">${rows.map(x=>{const k=x.n+'|'+x.u;return `<div class="mrow"><div style="min-width:0"><b class="small">${esc(x.n)}</b><div class="small muted">${x.prod?esc(x.prod.n)+' · '+eur(x.prod.price)+(x.cost&&x.cost.packs>1?' × '+x.cost.packs:''):'Sin producto'}</div></div><button class="btn ghost sm" data-mpick="${esc(k)}">Cambiar</button></div>
+     ${MERC.pick===k?`<div class="mpick"><form class="row" data-form="msearch"><input id="mq" type="text" value="${esc(MERC.q)}" placeholder="Buscar en Mercadona" style="flex:1 1 160px"><button class="btn sm" type="submit">Buscar</button></form>
+      ${MERC.res.map(r=>`<button class="mres" data-mset="${esc(r.id)}">${r.thumb?`<img src="${esc(r.thumb)}" alt="" loading="lazy">`:''}<span>${esc(r.n)}<br><span class="small muted">${esc(r.pack||'')} · ${eur(r.price)}${r.bulk?' ('+eur(r.bulk)+'/'+esc(r.ref)+')':''}</span></span></button>`).join('')}
+      <div class="row"><button class="btn ghost sm" data-mset="none">No usar ninguno</button>${x.manual?'<button class="btn ghost sm" data-mset="auto">Elegir automáticamente</button>':''}<button class="btn ghost sm" data-mpick="">Cerrar</button></div></div>`:''}`}).join('')}</div></details>
+   <p class="note">El catálogo se actualiza solo una vez al mes${st.running?' (actualizando ahora…)':''}.</p>`;
+  return `<section class="card"><div class="row between"><div class="eyebrow">🛒 Precios de Mercadona</div>${st.total?`<span class="chip food num">~${eur(total)}</span>`:''}</div>${body}</section>`;
+}
+function newsCard(){
+  const st=MERC.status;if(!st||!st.news||!st.news.length)return '';
+  return `<section class="card"><div class="row between"><div class="eyebrow">✨ Novedades en Mercadona</div><span class="chip gym num">${st.news.length}${st.news.length>=80?'+':''}</span></div>
+   <p class="note">Productos que no estaban el mes pasado.</p>
+   <details><summary class="small">Ver novedades</summary><div class="mlist">${st.news.map(r=>`<div class="mres" style="cursor:default">${r.thumb?`<img src="${esc(r.thumb)}" alt="" loading="lazy">`:''}<span>${esc(r.n)}<br><span class="small muted">${esc(r.cat||'')} · ${eur(r.price)}</span></span></div>`).join('')}</div></details></section>`;
+}
+async function mercaSearch(){try{const r=await req('GET','/api/merca/search?q='+encodeURIComponent(MERC.q));MERC.res=r.items||[]}catch(e){MERC.res=[]}render()}
 function viewCompra(){
   const shop=ST.shared.shop||{checked:{},manual:[]};const items=buildShop();const dates=shopDates();
   const who=shopWho||ST.profiles.map(p=>p.id);
   const groups=Object.keys(CATS).map(c=>[c,items.filter(i=>i.c===c)]).filter(([,l])=>l.length);
   const done=items.filter(i=>shop.checked[i.n+'|'+i.u]).length+(shop.manual||[]).filter(m=>m.done).length;
   const total=items.length+(shop.manual||[]).length;
+  setTimeout(()=>mercaLoad(items),0);
   return `${topbar()}<div><div class="eyebrow">Lista compartida</div><h1>Compra</h1></div>
   ${statusNote()}
   <section class="card">
@@ -427,13 +464,15 @@ function viewCompra(){
    <p class="note">${dates.length?`Del ${esc(fmtDate(dates[0]))} al ${esc(fmtDate(dates[dates.length-1]))} (${dates.length} día${dates.length>1?'s':''}), según el menú elegido en Dieta y las raciones de cada uno.`:'No quedan días esta semana. Mira la semana que viene.'}</p>
    <div class="row between"><span class="chip ok num">${done} de ${total} en el carro</span><div class="row"><button class="btn ghost sm" data-copyshop="1">Copiar lista</button><button class="btn ghost sm" data-clearshop="1">Desmarcar todo</button></div></div>
   </section>
+  ${mercaCard(items)}
   ${groups.map(([c,list])=>`<section class="card"><div class="eyebrow">${CATS[c]}</div><ul class="list">${list.map(it=>{const k=it.n+'|'+it.u;const on=!!shop.checked[k];
-    return `<li class="${on?'done':''}"><label><input type="checkbox" data-shop="${esc(k)}" ${on?'checked':''}><span>${esc(it.n)}</span><span class="q num">${qtyText(it)}</span></label></li>`}).join('')}</ul></section>`).join('')}
+    return `<li class="${on?'done':''}"><label><input type="checkbox" data-shop="${esc(k)}" ${on?'checked':''}><span>${esc(it.n)}</span><span class="q num">${qtyText(it)}${(()=>{const m=MERC.items[k];return m&&m.cost?`<br><span class="pr">${eur(m.cost.eur)}</span>`:''})()}</span></label></li>`}).join('')}</ul></section>`).join('')}
   <section class="card"><div class="eyebrow">Otras cosas</div>
    ${(shop.manual||[]).length?`<ul class="list">${shop.manual.map((m,i)=>`<li class="${m.done?'done':''}" style="display:flex;align-items:center"><label style="flex:1"><input type="checkbox" data-manualdone="${i}" ${m.done?'checked':''}><span>${esc(m.n)}</span></label><button class="x" data-delmanual="${i}" aria-label="Quitar ${esc(m.n)}">×</button></li>`).join('')}</ul>`:'<p class="note">Añade aquí lo que no sale del menú: papel de cocina, café, detergente…</p>'}
    <form class="row" data-form="manualshop"><input id="mshop" type="text" placeholder="Añadir cosa" style="flex:1 1 180px" aria-label="Añadir cosa a la lista"><button class="btn ghost" type="submit">Añadir</button></form>
    ${(shop.manual||[]).some(m=>m.done)?'<button class="btn ghost sm" data-cleardone="1">Quitar las ya compradas</button>':''}
-  </section>`;
+  </section>
+  ${newsCard()}`;
 }
 function shopText(){
   const shop=ST.shared.shop||{checked:{},manual:[]};const items=buildShop();
@@ -741,6 +780,9 @@ document.addEventListener('click',async e=>{
   if(D.delweight){if(D.armed){remove('weights',D.delweight);return toast('Registro borrado')}
     D.armed='1';b.textContent='Borrar';b.style.color='var(--bad)';b.style.fontSize='13px';return}
   // Compra
+  if(D.mercasync){try{MERC.status=await req('POST','/api/merca/sync')}catch(err){}render();const t=setInterval(async()=>{await mercaLoad(buildShop(),true);if(!MERC.status||!MERC.status.running)clearInterval(t)},8000);return}
+  if(D.mpick!==undefined){MERC.pick=D.mpick||null;MERC.res=[];MERC.q=D.mpick?D.mpick.split('|')[0]:'';render();if(MERC.pick)mercaSearch();return}
+  if(D.mset){const m=clone(ST.shared.mercamap||{});const n=MERC.pick.split('|')[0];if(D.mset==='auto')delete m[n];else m[n]=D.mset;MERC.pick=null;saveShared('mercamap',m);return mercaLoad(buildShop(),true)}
   if(D.shopweek){shopWeek=D.shopweek;return render()}
   if(D.shopwho){const all=ST.profiles.map(p=>p.id);let w=shopWho||all.slice();w=w.includes(D.shopwho)?w.filter(x=>x!==D.shopwho):[...w,D.shopwho];shopWho=w.length?w:all;return render()}
   if(D.shop!==undefined){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.checked ||= {};if(b.checked)s.checked[D.shop]=true;else delete s.checked[D.shop];return saveShared('shop',s)}
@@ -805,6 +847,7 @@ document.addEventListener('submit',async e=>{
     try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,pass})});
       if(r.ok){needLogin=false;await loadState();checkPush().then(render)}else{const j=await r.json().catch(()=>({}));$('#lerr').textContent=j.error||'No se pudo entrar'}}
     catch(err){$('#lerr').textContent='Sin conexión con el servidor'}return}
+  if(f==='msearch'){MERC.q=$('#mq').value;return mercaSearch()}
   if(f==='ai')return aiEstimate();
   if(f==='pass'){const o=$('#pw0').value,a=$('#pw1').value,b2=$('#pw2').value;
     if(a.length<8)return toast('La nueva debe tener al menos 8 caracteres');if(a!==b2)return toast('Las dos contraseñas nuevas no coinciden');

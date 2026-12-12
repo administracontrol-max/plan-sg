@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const webpush = require('web-push');
 const DEFAULTS = require('./defaults.json');
+const mercadona = require('./mercadona.js');
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -44,10 +45,10 @@ vapid = JSON.parse(vapid);
 webpush.setVapidDetails(CONTACT, vapid.publicKey, vapid.privateKey);
 
 const now = () => Date.now();
-const SHARED_KEYS = ['routines', 'meals', 'quick', 'quotes', 'shop'];
+const SHARED_KEYS = ['routines', 'meals', 'quick', 'quotes', 'shop', 'mercamap'];
 for (const k of SHARED_KEYS) {
   if (!db.prepare('SELECT 1 FROM shared WHERE k=?').get(k)) {
-    const v = k === 'shop' ? { checked: {}, manual: [] } : DEFAULTS[k];
+    const v = k === 'shop' ? { checked: {}, manual: [] } : k === 'mercamap' ? {} : DEFAULTS[k];
     db.prepare('INSERT INTO shared(k,data,updated) VALUES(?,?,?)').run(k, JSON.stringify(v), now());
   }
 }
@@ -60,6 +61,7 @@ for (const k of SHARED_KEYS) {
     if (add.length && !have.has('des10')) { ds.opts.push(...add); db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(ml), now(), 'meals'); } } }
 function sharedGet0(k) { const r = db.prepare('SELECT data FROM shared WHERE k=?').get(k); return r ? JSON.parse(r.data) : null; }
 const bump = () => kvSet('rev', String(now()));
+const MERCA = mercadona.setup(db, kvGet, kvSet);
 const rev = () => kvGet('rev') || '0';
 
 // ---------- Sesión ----------
@@ -174,6 +176,10 @@ async function api(req, res, p) {
     kvSet('password', hashPassword(nw));
     return send(res, 200, { ok: true });
   }
+  if (p === '/api/merca/status' && m === 'GET') return send(res, 200, { ...MERCA.status(), news: MERCA.news() });
+  if (p === '/api/merca/sync' && m === 'POST') { MERCA.sync(); return send(res, 200, MERCA.status()); }
+  if (p === '/api/merca/search' && m === 'GET') return send(res, 200, { items: MERCA.search(new URL(req.url, 'http://x').searchParams.get('q') || '') });
+  if (p === '/api/merca/match' && m === 'POST') { const b = await readJson(req); return send(res, 200, { items: MERCA.match(Array.isArray(b.items) ? b.items : [], sharedGet('mercamap') || {}) }); }
   if (p === '/api/rev' && m === 'GET') return send(res, 200, { rev: rev() });
 
   let mm;
@@ -350,5 +356,5 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) send(res, 500, { error: 'server' });
   }
 });
-if (require.main === module) server.listen(PORT, () => console.log(`[plan-sg] escuchando en :${PORT} (zona ${TZ})`));
-module.exports = { server, tick, buildReminder, localNow, db };
+if (require.main === module) { server.listen(PORT, () => console.log(`[plan-sg] escuchando en :${PORT} (zona ${TZ})`)); MERCA.schedule(); }
+module.exports = { server, tick, buildReminder, localNow, db, MERCA };
