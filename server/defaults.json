@@ -605,6 +605,172 @@
        "O"
       ]
      ]
+    },
+    {
+     "id": "des10",
+     "n": "Cereales con leche y yogur proteico",
+     "t": 1,
+     "p": 23,
+     "c": 48,
+     "f": 6,
+     "kcal": 340,
+     "ing": [
+      [
+       40,
+       "g",
+       "Cereales integrales",
+       "H"
+      ],
+      [
+       250,
+       "ml",
+       "Leche semidesnatada",
+       "P"
+      ],
+      [
+       1,
+       "ud",
+       "Yogur +Proteínas",
+       "P"
+      ]
+     ],
+     "d": "Sin cocinar: echar y listo"
+    },
+    {
+     "id": "des11",
+     "n": "Tostada con tomate, aceite y jamón",
+     "t": 3,
+     "p": 19,
+     "c": 42,
+     "f": 11,
+     "kcal": 345,
+     "ing": [
+      [
+       80,
+       "g",
+       "Pan integral",
+       "H"
+      ],
+      [
+       40,
+       "g",
+       "Tomate triturado",
+       "V"
+      ],
+      [
+       5,
+       "ml",
+       "Aceite de oliva virgen extra",
+       "O"
+      ],
+      [
+       40,
+       "g",
+       "Jamón serrano",
+       "P"
+      ]
+     ],
+     "d": "Clásica: tostar el pan y montar"
+    },
+    {
+     "id": "des12",
+     "n": "Tostada de queso fresco, pavo y mermelada",
+     "t": 3,
+     "p": 21,
+     "c": 44,
+     "f": 6,
+     "kcal": 315,
+     "ing": [
+      [
+       70,
+       "g",
+       "Pan integral",
+       "H"
+      ],
+      [
+       60,
+       "g",
+       "Queso fresco 0% tipo Burgos",
+       "P"
+      ],
+      [
+       50,
+       "g",
+       "Pechuga de pavo en lonchas",
+       "P"
+      ],
+      [
+       15,
+       "g",
+       "Mermelada sin azúcar",
+       "O"
+      ]
+     ]
+    },
+    {
+     "id": "des13",
+     "n": "Bol de skyr con cereales y plátano",
+     "t": 1,
+     "p": 20,
+     "c": 55,
+     "f": 1,
+     "kcal": 310,
+     "ing": [
+      [
+       150,
+       "g",
+       "Skyr natural",
+       "P"
+      ],
+      [
+       35,
+       "g",
+       "Cereales integrales",
+       "H"
+      ],
+      [
+       1,
+       "ud",
+       "Plátano",
+       "H"
+      ]
+     ],
+     "d": "Sin cocinar"
+    },
+    {
+     "id": "des14",
+     "n": "Tostada de crema de cacahuete y plátano con leche",
+     "t": 3,
+     "p": 16,
+     "c": 65,
+     "f": 11,
+     "kcal": 425,
+     "ing": [
+      [
+       60,
+       "g",
+       "Pan integral",
+       "H"
+      ],
+      [
+       15,
+       "g",
+       "Crema de cacahuete",
+       "O"
+      ],
+      [
+       1,
+       "ud",
+       "Plátano",
+       "H"
+      ],
+      [
+       200,
+       "ml",
+       "Leche semidesnatada",
+       "P"
+      ]
+     ]
     }
    ]
   },

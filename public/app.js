@@ -117,7 +117,8 @@ const COOK=[['nada','⚡ Nada','5 min',5],['poco','⏱ Poco','15 min',15],['tiem
 const cookMax=doc=>(COOK.find(c=>c[0]===(doc&&doc.cook))||COOK[2])[3];
 function poolOf(slot,doc){const mx=cookMax(doc);const l=slot.opts.filter(o=>(Number(o.t)||0)<=mx);return l.length?l:slot.opts}
 function chosenIn(meals,doc,d,slot){
-  const id=doc.meals&&doc.meals[slot.k];const pool=poolOf(slot,doc);
+  const id=doc.meals&&doc.meals[slot.k];let pool=poolOf(slot,doc);
+  if(slot.k==='des'){const q=pool.filter(o=>(Number(o.t)||0)<=3);if(q.length)pool=q} // desayunos: por defecto, sin cocinar
   return slot.opts.find(o=>o.id===id)||pool[(dow(parseYmd(d))+meals.indexOf(slot))%pool.length];
 }
 const macroTxt=o=>`${o.kcal} kcal · P ${o.p} g${o.c!=null?' · H '+o.c+' g':''}${o.f!=null?' · G '+o.f+' g':''}`;

@@ -55,6 +55,9 @@ for (const k of SHARED_KEYS) {
 { const q = sharedGet0('quick'); if (Array.isArray(q) && q.length && !q.some(x => x.e)) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.quick), now(), 'quick'); }
 // Migración: platos antiguos sin tiempo ni macros -> nuevos por defecto (mismos ids para los platos que ya existían).
 { const ml = sharedGet0('meals'); if (Array.isArray(ml) && ml.length && !ml.some(sl => sl.opts.some(o => o.t !== undefined))) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.meals), now(), 'meals'); }
+{ const ml = sharedGet0('meals'); const ds = Array.isArray(ml) && ml.find(sl => sl.k === 'des'); const dd = DEFAULTS.meals.find(sl => sl.k === 'des');
+  if (ds && dd) { const have = new Set(ds.opts.map(o => o.id)); const add = dd.opts.filter(o => /^des1[0-4]$/.test(o.id) && !have.has(o.id));
+    if (add.length && !have.has('des10')) { ds.opts.push(...add); db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(ml), now(), 'meals'); } } }
 function sharedGet0(k) { const r = db.prepare('SELECT data FROM shared WHERE k=?').get(k); return r ? JSON.parse(r.data) : null; }
 const bump = () => kvSet('rev', String(now()));
 const rev = () => kvGet('rev') || '0';
