@@ -460,11 +460,20 @@ function viewDieta(){
 }
 
 // ---------- Compra ----------
-let shopWeek='rest',shopWho=null;
+let shopWeekOff=0,shopWho=null;
 const CATS={P:'Proteína y lácteos',H:'Hidratos y fruta',V:'Verdura',O:'Despensa y otros'};
+// Días de la compra: los que marquéis en el mini calendario (compartido). Por defecto, lo que queda de esta semana.
 function shopDates(){
-  if(shopWeek==='next')return weekDates(1);
-  return weekDates(0).filter(d=>d>=TODAY);
+  const sel=((ST.shared.shop||{}).days||[]).filter(d=>d>=TODAY).sort();
+  return sel.length?sel:weekDates(0).filter(d=>d>=TODAY);
+}
+function setShopDays(list){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.days=[...new Set(list)].filter(d=>d>=TODAY).sort();saveShared('shop',s);setTimeout(()=>mercaLoad(buildShop(),true),50)}
+function shopCal(){
+  const sel=new Set(shopDates());const wk=weekDates(shopWeekOff);const L=['L','M','X','J','V','S','D'];
+  const f=d=>parseYmd(d).toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+  return `<div class="shopcal"><div class="row between"><button class="btn ghost sm" data-swk="-1" ${shopWeekOff<=0?'disabled':''} aria-label="Semana anterior">‹</button><b class="small">${shopWeekOff===0?'Esta semana':shopWeekOff===1?'Semana que viene':'Semana del '+f(wk[0])} <span class="muted">(${f(wk[0])} – ${f(wk[6])})</span></b><button class="btn ghost sm" data-swk="1" ${shopWeekOff>=3?'disabled':''} aria-label="Semana siguiente">›</button></div>
+   <div class="sdays">${wk.map((d,i)=>{const past=d<TODAY;return `<button class="sday${sel.has(d)?' on':''}" data-sday="${d}" ${past?'disabled':''} aria-pressed="${sel.has(d)}"><span>${L[i]}</span><b>${parseYmd(d).getDate()}</b></button>`}).join('')}</div>
+   <div class="row"><button class="btn ghost sm" data-sdq="all">Toda la semana</button><button class="btn ghost sm" data-sdq="lv">Lunes a viernes</button><button class="btn ghost sm" data-sdq="fin">Fin de semana</button><button class="btn ghost sm" data-sdq="none">Quitar esta semana</button></div></div>`;
 }
 function buildShop(){
   const who=shopWho||ST.profiles.map(p=>p.id);
@@ -551,9 +560,10 @@ function viewCompra(){
   return `${topbar()}<div><div class="eyebrow">Lista compartida</div><h1>Compra</h1></div>
   ${statusNote()}
   <section class="card">
-   <div class="seg" role="group" aria-label="Periodo"><button aria-pressed="${shopWeek==='rest'}" data-shopweek="rest">Resto de esta semana</button><button aria-pressed="${shopWeek==='next'}" data-shopweek="next">Semana que viene</button></div>
+   <div class="small muted">¿Para qué días es la compra? Toca los días para marcarlos o quitarlos.</div>
+   ${shopCal()}
    <div class="seg" role="group" aria-label="Para quién">${ST.profiles.map(p=>`<button aria-pressed="${who.includes(p.id)}" data-shopwho="${p.id}">${esc(p.name)}</button>`).join('')}</div>
-   <p class="note">${dates.length?`Del ${esc(fmtDate(dates[0]))} al ${esc(fmtDate(dates[dates.length-1]))} (${dates.length} día${dates.length>1?'s':''}), según el menú elegido en Dieta y las raciones de cada uno.`:'No quedan días esta semana. Mira la semana que viene.'}</p>
+   <p class="note">Compra para <b>${dates.length} día${dates.length>1?'s':''}</b>: ${esc(dates.map(d=>parseYmd(d).toLocaleDateString('es-ES',{weekday:'short',day:'numeric'})).join(', '))}. Según el menú elegido en Dieta y las raciones de cada uno.</p>
    <p class="small muted"><span class="hd g">●</span> sano <span class="hd y">●</span> aceptable <span class="hd r">●</span> mejor evitar · <span class="revtag">Revisar</span> = elige tú el producto</p>
   </section>
   ${mercaCard(items)}
@@ -955,7 +965,10 @@ document.addEventListener('click',async e=>{
   if(D.mpk!==undefined){const s=clone(ST.shared.shop);const it=s.manual[Number(D.mpk)];if(!it)return;it.packs=Math.max(0,Math.min(99,(it.packs==null?1:it.packs)+Number(D.d)));return saveShared('shop',s)}
   if(D.mset){const m=clone(ST.shared.mercamap||{});const n=MERC.pick.split('|')[0];if(D.mset==='auto')delete m[n];else m[n]=D.mset;MERC.pick=null;saveShared('mercamap',m);return mercaLoad(buildShop(),true)}
   if(D.update){try{UPD=await req('POST','/api/update')}catch(err){return toast('Sin conexión')}render();toast('Actualización pedida');clearTimeout(updT);updT=setTimeout(loadUpdate,5000);return}
-  if(D.shopweek){shopWeek=D.shopweek;return render()}
+  if(D.swk){shopWeekOff=Math.max(0,Math.min(3,shopWeekOff+Number(D.swk)));return render()}
+  if(D.sday){const cur=shopDates();const i=cur.indexOf(D.sday);if(i>=0)cur.splice(i,1);else cur.push(D.sday);if(!cur.length)return toast('Deja al menos un día');return setShopDays(cur)}
+  if(D.sdq){const wk=weekDates(shopWeekOff);const pick=D.sdq==='all'?wk:D.sdq==='lv'?wk.slice(0,5):D.sdq==='fin'?wk.slice(5):[];
+    const saved=((ST.shared.shop||{}).days||[]).filter(d=>d>=TODAY);const cur=saved.filter(d=>!wk.includes(d)).concat(pick.filter(d=>d>=TODAY));if(!cur.filter(d=>d>=TODAY).length)return toast('Deja al menos un día');return setShopDays(cur)}
   if(D.shopwho){const all=ST.profiles.map(p=>p.id);let w=shopWho||all.slice();w=w.includes(D.shopwho)?w.filter(x=>x!==D.shopwho):[...w,D.shopwho];shopWho=w.length?w:all;return render()}
   if(D.shop!==undefined){const s=clone(ST.shared.shop||{checked:{},manual:[]});s.checked ||= {};if(b.checked)s.checked[D.shop]=true;else delete s.checked[D.shop];return saveShared('shop',s)}
   if(D.manualdone!==undefined){const s=clone(ST.shared.shop);s.manual[D.manualdone].done=b.checked;return saveShared('shop',s)}
