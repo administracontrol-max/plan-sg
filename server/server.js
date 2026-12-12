@@ -56,6 +56,8 @@ for (const k of SHARED_KEYS) {
 { const q = sharedGet0('quick'); if (Array.isArray(q) && q.length && !q.some(x => x.e)) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.quick), now(), 'quick'); }
 // Migración: platos antiguos sin tiempo ni macros -> nuevos por defecto (mismos ids para los platos que ya existían).
 { const ml = sharedGet0('meals'); if (Array.isArray(ml) && ml.length && !ml.some(sl => sl.opts.some(o => o.t !== undefined))) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.meals), now(), 'meals'); }
+// Migración: frases antiguas -> crecimiento personal y emprendimiento (si no se personalizaron).
+if (!kvGet('quotes_v2')) { const q = sharedGet0('quotes'); if (Array.isArray(q) && q.includes('La constancia gana a la motivación. Hoy, solo cumple.')) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.quotes), now(), 'quotes'); kvSet('quotes_v2', '1'); }
 { const ml = sharedGet0('meals'); const ds = Array.isArray(ml) && ml.find(sl => sl.k === 'des'); const dd = DEFAULTS.meals.find(sl => sl.k === 'des');
   if (ds && dd) { const have = new Set(ds.opts.map(o => o.id)); const add = dd.opts.filter(o => /^des1[0-4]$/.test(o.id) && !have.has(o.id));
     if (add.length && !have.has('des10')) { ds.opts.push(...add); db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(ml), now(), 'meals'); } } }

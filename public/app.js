@@ -95,6 +95,7 @@ function mealsFor(p){
   return BASE_MEALS().map(sl=>({...sl,opts:sl.opts.map(o=>({...o,kcal:Math.round(o.kcal*f/5)*5,p:Math.round(o.p*f),c:o.c==null?null:Math.round(o.c*f),f:o.f==null?null:Math.round(o.f*f),ing:(o.ing||[]).map(i=>scaleIng(i,f))}))}));
 }
 const ingText=i=>{const [q,u,n]=i;return (u==='ud'?(q==1?'':q+' '):q+' '+u+' ')+n.toLowerCase()};
+const qtyIng=([q,u])=>u==='ud'?(q+(q==1?' unidad':' unidades')):q+' '+u;
 const optDesc=o=>[(o.ing||[]).map(ingText).join(' + '),o.d].filter(Boolean).join('. ');
 
 // Variables del perfil activo (se recalculan en cada render)
@@ -124,11 +125,12 @@ function chosenIn(meals,doc,d,slot){
 const macroTxt=o=>`${o.kcal} kcal · P ${o.p} g${o.c!=null?' · H '+o.c+' g':''}${o.f!=null?' · G '+o.f+' g':''}`;
 function chosen(d,slot){return chosenIn(MEALS,dayDoc(d),d,slot)}
 function totals(d){
-  const doc=dayDoc(d);let pk=0,pp=0,ek=0,ep=0;
-  MEALS.forEach(s=>{if(doc.skip&&doc.skip[s.k])return;const o=chosen(d,s);if(!o)return;pk+=o.kcal;pp+=o.p;if(doc.eaten&&doc.eaten[s.k]){ek+=o.kcal;ep+=o.p}});
-  let xk=0,xp=0;(doc.extras||[]).forEach(x=>{xk+=Number(x.kcal)||0;xp+=Number(x.p)||0});
-  return {pk:pk+xk,pp:pp+xp,ek:ek+xk,ep:ep+xp,xk,xp};
+  const doc=dayDoc(d);let pk=0,pp=0,ek=0,ep=0,ec=0,ef=0;
+  MEALS.forEach(s=>{if(doc.skip&&doc.skip[s.k])return;const o=chosen(d,s);if(!o)return;pk+=o.kcal;pp+=o.p;if(doc.eaten&&doc.eaten[s.k]){ek+=o.kcal;ep+=o.p;ec+=Number(o.c)||0;ef+=Number(o.f)||0}});
+  let xk=0,xp=0,xc=0,xf=0;(doc.extras||[]).forEach(x=>{xk+=Number(x.kcal)||0;xp+=Number(x.p)||0;xc+=Number(x.c)||0;xf+=Number(x.f)||0});
+  return {pk:pk+xk,pp:pp+xp,ek:ek+xk,ep:ep+xp,ec:Math.round(ec+xc),ef:Math.round(ef+xf),xk,xp};
 }
+function macroTarget(d){const k=target(d);const f=Math.round(k*0.27/9);return {p:TARGET.protein,f,c:Math.max(50,Math.round((k-4*TARGET.protein-9*f)/4))}}
 function target(d){const t=weekInfo(d).type;return t==='rest'?TARGET.rest:TARGET.gym}
 function weightsSorted(){return weightsOf(PID)}
 function sessionsSorted(){return Object.entries(S.sessions).map(([id,v])=>({id,...v})).filter(s=>s.date&&s.rid).sort((a,b)=>a.date<b.date?1:-1)}
@@ -151,21 +153,34 @@ function loadDraft(rid){
   return {date:TODAY,rid,sets,at:0};
 }
 function keepDraft(){draft.at=Date.now();lsSet(lk('draft'),draft)}
-const LENS=[['express','Exprés','~25 min'],['normal','Normal','~45 min'],['completo','Completo','todo']];
+const LENS=[['30','30 min','Lo esencial'],['60','60 min','Normal'],['90','90 min','Completo']];
+const LENMAP={express:'30',normal:'60',completo:'90'};
+const lenOf=l=>LENMAP[l]||(['30','60','90'].includes(l)?l:'60');
 const ENERGY=[['baja','😮‍💨 Pocas'],['normal','🙂 Normales'],['alta','🔥 Muchas']];
+const setMin=e=>e.t==='time'?1.5:e.t==='bw'?2:2.5;
+const exMin=x=>x.e.t==='cardio'?(Number(x.e.r)||10):x.s*setMin(x.e);
 function planOf(r,len,en){
-  let list=r.ex.map((e,i)=>({e,i,s:Number(e.s)||1}));
-  const lift=list.filter(x=>x.e.t!=='cardio');
-  if(len==='express')list=(lift.length?lift:list).slice(0,3);
-  else if(len==='normal')list=list.slice(0,Math.max(3,Math.ceil(list.length*0.7)));
-  let n=0;list=list.map(x=>{let s=x.s;if(x.e.t!=='cardio'){if(en==='baja')s=Math.max(2,s-1);else if(en==='alta'&&n<2)s=Math.min(5,s+1);n++}
-    if(len==='express'&&x.e.t!=='cardio')s=Math.min(s,3);return {...x,s}});
-  const min=8+list.reduce((a,x)=>a+(x.e.t==='cardio'?(Number(x.e.r)||10)*(len==='express'?0.5:1):x.s*(x.e.t==='time'?1.5:2.5)),0);
-  return {list,min:Math.round(min/5)*5};
+  const T=Number(lenOf(len));
+  let all=r.ex.map((e,i)=>({e,i,s:Number(e.s)||1}));
+  let n=0;all=all.map(x=>{let s=x.s;if(x.e.t!=='cardio'){if(en==='baja')s=Math.max(2,s-1);else if(en==='alta'&&n<2)s=Math.min(5,s+1);n++}return {...x,s}});
+  let list=[],min=8,extra=0;
+  if(all.every(x=>x.e.t==='cardio'))return {list:all.map((x,k)=>({...x,cardioMin:k?undefined:T})),min:T,extra:0,T};
+  if(T<90){
+    for(const x0 of all){const x={...x0};if(T===30){if(x.e.t==='cardio')continue;x.s=Math.min(x.s,3)}
+      if(x.e.t==='cardio'&&min+exMin(x)>T){const left=T-min;if(left>=10){x.cardioMin=left;list.push(x);min+=left}continue}
+      if(min+exMin(x)<=T+3||list.length<2){list.push(x);min+=exMin(x)}}
+    if(!list.length)list=all.slice(0,1);
+  }else{
+    list=all.map(x=>({...x}));min+=list.reduce((a,x)=>a+exMin(x),0);
+    const lifts=list.filter(x=>x.e.t==='kg');let k=0;
+    while(min<80&&k<lifts.length){if(lifts[k].s<5){lifts[k].s++;min+=setMin(lifts[k].e)}k++}
+    if(min<85){extra=Math.round((90-min)/5)*5;min+=extra}
+  }
+  return {list,min:Math.round(min/5)*5,extra,T};
 }
 function fitDraft(r){
-  const pl=planOf(r,draft.len||'completo',draft.en||'normal');
-  pl.list.forEach(x=>{const cur=draft.sets[x.i]||[];while(cur.length<x.s)cur.push({kg:cur.length?cur[cur.length-1].kg:'',v:x.e.r,done:false});
+  const pl=planOf(r,lenOf(draft.len),draft.en||'normal');
+  pl.list.forEach(x=>{const cur=draft.sets[x.i]||[];if(x.cardioMin)cur.forEach(c=>{if(!c.done)c.v=x.cardioMin});while(cur.length<x.s)cur.push({kg:cur.length?cur[cur.length-1].kg:'',v:x.cardioMin||x.e.r,done:false});
     while(cur.length>x.s&&!cur[cur.length-1].done)cur.pop();draft.sets[x.i]=cur});
   return pl;
 }
@@ -174,7 +189,7 @@ function fitDraft(r){
 let extraText='',xName='',xKcal='',aiBusy=false,aiMsg='';
 function addExtras(items){
   const doc=clone(dayDoc(TODAY));doc.date=TODAY;doc.meals ||= {};doc.eaten ||= {};
-  doc.extras=(doc.extras||[]).concat(items.map(x=>({...(x.e?{e:String(x.e).slice(0,8)}:{}),n:String(x.n).slice(0,80),kcal:Math.max(0,Math.round(Number(x.kcal)||0)),p:Math.max(0,Math.round(Number(x.p)||0))})));
+  doc.extras=(doc.extras||[]).concat(items.map(x=>({...(x.e?{e:String(x.e).slice(0,8)}:{}),n:String(x.n).slice(0,80),kcal:Math.max(0,Math.round(Number(x.kcal)||0)),p:Math.max(0,Math.round(Number(x.p)||0)),...(x.c!=null?{c:Math.round(Number(x.c)||0)}:{}),...(x.f!=null?{f:Math.round(Number(x.f)||0)}:{})})));
   save('days',TODAY,doc);
 }
 async function aiEstimate(){
@@ -189,15 +204,25 @@ async function aiEstimate(){
   }catch(e){aiMsg='Sin conexión. Añádelo a mano.'}
   aiBusy=false;render();
 }
+let snackEdit=false,fText='';
+function foodPreview(){
+  const r=fText.trim()?calcFood(fText):null;
+  if(!fText.trim())return '<p class="note">Escribe qué y cuánto, y la app calcula las calorías. Ej.: «150 g de patatas fritas», «2 croquetas», «media pizza», «un tercio».</p>';
+  if(!r)return `<p class="note">No lo encuentro en mi tabla de alimentos.${ST.ai?' Pulsa «Calcular con IA» o pon':' Pon'} las kcal a mano:</p><div class="row"><input id="fkcal" type="number" inputmode="numeric" min="0" placeholder="kcal" style="width:110px"><button class="btn sm" data-fadd="manual">Añadir a hoy</button><button class="btn ghost sm" data-fadd="manualbtn">+ Guardar como botón</button>${ST.ai?'<button class="btn ghost sm" data-fai="1">Calcular con IA</button>':''}</div>`;
+  return `<div class="fprev"><span class="em">${r.e}</span><div style="min-width:0;flex:1"><b>${esc(r.n)}</b><div class="small muted">${esc(r.what)} · ≈ ${r.gr} g</div><div class="small num">P ${r.p} g · H ${r.c} g · G ${r.f} g</div></div><b class="kc num">${r.kcal}<small> kcal</small></b></div>
+   <div class="row"><button class="btn sm" data-fadd="day">Añadir a hoy</button><button class="btn ghost sm" data-fadd="btn">+ Guardar como botón</button></div>
+   <p class="note">Cálculo aproximado con valores medios (${r.per100} kcal por 100 g). Si no es lo que buscabas, escríbelo de otra forma.</p>`;
+}
 function extrasCard(){
   const doc=dayDoc(TODAY);const list=doc.extras||[];const t=totals(TODAY);
   const count={};list.forEach(x=>count[x.n]=(count[x.n]||0)+1);
-  return `<section class="card"><div class="row between"><div class="eyebrow">Picoteo de hoy</div>${list.length?`<span class="chip food num">+${t.xk} kcal</span>`:''}</div>
-  <p class="note">Toca lo que te hayas tomado fuera del plan. Es una estimación: mejor apuntarlo aproximado que no apuntarlo.</p>
-  <div class="snacks">${QUICK().map((q,i)=>`<button class="snack" data-quick="${i}" aria-label="Añadir ${esc(q.n)}, ${q.kcal} kcal">${count[q.n]?`<span class="cnt num">${count[q.n]}</span>`:''}<span class="em" aria-hidden="true">${esc(q.e||'🍽️')}</span><span class="nm">${esc(q.n)}</span><span class="kc num">${q.kcal} kcal</span></button>`).join('')}</div>
-  ${list.length?`<div class="row between"><span class="small muted">${list.length} cosa${list.length>1?'s':''} apuntada${list.length>1?'s':''}</span><button class="btn ghost sm" data-undo="1">↶ Deshacer la última</button></div>`:''}
-  ${ST.ai?`<details><summary class="small">Describirlo con palabras</summary><form class="row" data-form="ai" style="margin-top:8px"><input id="xtext" type="text" autocomplete="off" placeholder="Ej.: dos cañas y unas bravas" value="${esc(extraText)}" style="flex:1 1 200px" aria-label="Qué has tomado"><button class="btn" type="submit" ${aiBusy?'disabled':''}>${aiBusy?'Calculando…':'Calcular'}</button></form>${aiMsg?`<p class="note">${esc(aiMsg)}</p>`:''}</details>`:''}
-  <details><summary class="small">Añadir otra cosa a mano</summary><form class="row" data-form="manual" style="margin-top:8px"><label class="small" for="xname" style="flex:2 1 160px">Qué<input id="xname" type="text" value="${esc(xName)}" placeholder="Churros"></label><label class="small" for="xkcal" style="flex:1 1 80px">Kcal<input id="xkcal" type="number" inputmode="numeric" min="0" value="${esc(xKcal)}"></label><button class="btn ghost" type="submit" style="align-self:flex-end">Añadir</button></form></details>
+  return `<section class="card"><div class="row between"><div class="eyebrow">Picoteo de hoy</div><div class="row" style="gap:6px">${list.length?`<span class="chip food num">+${t.xk} kcal</span>`:''}<button class="btn ghost sm" data-snackedit="1">${snackEdit?'✓ Hecho':'✏️ Editar'}</button></div></div>
+  <p class="note">${snackEdit?'Toca ✕ para quitar un botón. Para añadir uno nuevo, escríbelo abajo y pulsa «Guardar como botón». Los botones son comunes para los dos.':'Toca lo que te hayas tomado fuera del plan. Mejor apuntarlo aproximado que no apuntarlo.'}</p>
+  <div class="snacks ${snackEdit?'editing':''}">${QUICK().map((q,i)=>`<button class="snack" ${snackEdit?`data-qrm="${i}" aria-label="Quitar ${esc(q.n)}"`:`data-quick="${i}" aria-label="Añadir ${esc(q.n)}, ${q.kcal} kcal"`}>${snackEdit?'<span class="rm">✕</span>':count[q.n]?`<span class="cnt num">${count[q.n]}</span>`:''}<span class="em" aria-hidden="true">${esc(q.e||'🍽️')}</span><span class="nm">${esc(q.n)}</span><span class="kc num">${q.kcal} kcal</span></button>`).join('')}
+   ${snackEdit?'<button class="snack add" data-focusfood="1"><span class="em">➕</span><span class="nm">Añadir</span></button>':''}</div>
+  ${list.length&&!snackEdit?`<div class="row between"><span class="small muted">${list.length} cosa${list.length>1?'s':''} apuntada${list.length>1?'s':''}</span><button class="btn ghost sm" data-undo="1">↶ Deshacer la última</button></div>`:''}
+  <div class="fbox"><label class="small" for="ftext">¿Algo que no está en los botones?</label><input id="ftext" type="text" autocomplete="off" value="${esc(fText)}" placeholder="Ej.: 150 g de patatas fritas">
+   <div id="fprev">${foodPreview()}</div>${aiMsg?`<p class="note">${esc(aiMsg)}</p>`:''}</div>
   ${list.length?`<details><summary class="small">Ver lo apuntado hoy</summary><div class="log" style="margin-top:8px">${list.map((x,i)=>`<span>${x.e?esc(x.e)+' ':''}${esc(x.n)}</span><span class="small muted num">${x.kcal} kcal${x.p?' · '+x.p+' g':''}</span><button class="x" data-delextra="${i}" aria-label="Quitar ${esc(x.n)}">×</button>`).join('')}</div></details>`:''}
   </section>`;
 }
@@ -222,10 +247,11 @@ function weekStrip(){
     return `<div class="wd ${ds===TODAY?'today':''}"><b>${w.d}</b><span class="dot ${done?'done':(w.type!=='rest'?'gym':'')}"></span><span class="muted">${w.type==='gym'?esc(r.short.split(' ')[0]):w.type==='swim'?'Cardio':'Libre'}</span></div>`}).join('')+'</div>';
 }
 function bars(d){
-  const t=totals(d),tg=target(d);const left=tg-t.ek;
+  const t=totals(d),tg=target(d);const left=tg-t.ek;const mt=macroTarget(d);
+  const mb=(l,v,g,cls)=>{const pc=Math.round(v/g*100);return `<div class="mbar"><div class="row between"><span class="small"><b>${l}</b></span><span class="small num"><b>${v}</b> / ${g} g · <span class="${pc>110?'bad':''}">${pc}%</span></span></div><div class="bar ${cls}"><i style="width:${Math.min(100,pc)}%"></i></div></div>`};
   return `<div class="ringrow">${ring(t.ek,tg,left>=0?left:'+'+(-left),left>=0?'kcal te quedan':'kcal de más',left<0?'over':'')}
-   <div class="rstats"><div><span class="small muted">Comidas</span><b class="num">${t.ek}</b><span class="small muted">de ${tg} kcal</span></div>
-   <div><span class="small muted">Proteína</span><b class="num">${t.ep} g</b><div class="bar p"><i style="width:${Math.min(100,t.ep/TARGET.protein*100)}%"></i></div><span class="small muted">de ${TARGET.protein} g</span></div></div></div>`;
+   <div class="rstats">${mb('Proteína',t.ep,mt.p,'p')}${mb('Hidratos',t.ec,mt.c,'c')}${mb('Grasa',t.ef,mt.f,'f')}</div></div>
+   <p class="note num">Llevas ${t.ek} de ${tg} kcal (${Math.round(t.ek/tg*100)}%). Cuenta lo que marcas como comido ✓ y el picoteo.</p>`;
 }
 function barsOld(d){
   const t=totals(d),tg=target(d);
@@ -249,18 +275,50 @@ function viewHoy(){
   <section class="card"><div class="eyebrow">Entreno</div>
    ${r?`<h3>${esc(r.name)}</h3><p class="muted small">${r.ex.length} ejercicios · unos ${r.min} min con calentamiento</p>
    ${doneS?`<div class="row"><span class="chip ok">Sesión guardada</span><button class="btn ghost" data-go="${w.rid}">Ver sesión</button></div>`
-   :`<div class="small muted">¿Cuánto tiempo tienes?</div><div class="lens">${LENS.map(([k,l,h])=>`<button class="lenbtn ${k==='completo'?'main':''}" data-go="${w.rid}" data-golen="${k}"><b>${l}</b><span>${k==='completo'?'~'+planOf(r,k,'normal').min+' min':h}</span></button>`).join('')}</div>`}`
+   :`<div class="small muted">¿Cuánto tiempo tienes?</div><div class="lens">${LENS.map(([k,l,h])=>`<button class="lenbtn ${k==='60'?'main':''}" data-go="${w.rid}" data-golen="${k}"><b>${l}</b><span>${h}</span></button>`).join('')}</div>`}`
    :`<h3>Día libre</h3><p class="muted small">Descansa o sal a caminar 30-45 min. Si te apetece, puedes hacer cualquier sesión desde Entreno.</p>`}
   </section>
   <section class="card"><div class="row between"><div class="eyebrow">Comidas de hoy</div><span class="chip food">${target(TODAY)} kcal objetivo</span></div>
    ${bars(TODAY)}
-   ${MEALS.map(s=>{const o=chosen(TODAY,s);if(!o)return '';const on=!!(doc.eaten&&doc.eaten[s.k]);
-     return `<div class="mealrow"><div style="min-width:0"><div class="small muted">${esc(s.label)}</div><div>${esc(o.n)}</div><div class="muted small num">${macroTxt(o)}</div></div><button class="check" aria-pressed="${on}" aria-label="Marcar ${esc(s.label)} como comida" data-eat="${s.k}">✓</button></div>`}).join('')}
+   <div class="cookq"><button class="cq ${doc.cook==='poco'||doc.cook==='nada'?'on':''}" data-cook="poco"><span>⚡</span><b>Comida exprés</b><small>Platos de 15 min o menos</small></button><button class="cq ${!doc.cook||doc.cook==='tiempo'?'on':''}" data-cook="tiempo"><span>👩‍🍳</span><b>Puedo cocinar</b><small>Platos más elaborados</small></button></div>
+   ${MEALS.map(s=>{if(doc.skip&&doc.skip[s.k])return '';const o=chosen(TODAY,s);if(!o)return '';const on=!!(doc.eaten&&doc.eaten[s.k]);
+     return `<div class="mealrow"><div style="min-width:0"><div class="small muted">${esc(s.label)}${o.t!=null?' · ⏱ '+o.t+' min':''}</div><div><b>${esc(o.n)}</b></div><div class="muted small num">${macroTxt(o)}</div>
+      <details class="ing"><summary class="small">Ingredientes${o.d?' y preparación':''}</summary><ul>${(o.ing||[]).map(i=>`<li><span>${esc(i[2])}</span><b class="num">${esc(qtyIng(i))}</b></li>`).join('')}</ul>${o.d?`<p class="note">👉 ${esc(o.d)}</p>`:''}</details></div>
+      <button class="check" aria-pressed="${on}" aria-label="Marcar ${esc(s.label)} como comida" data-eat="${s.k}">✓</button></div>`}).join('')}
    <button class="btn ghost" data-tabgo="dieta">Ver menú de la semana</button>
   </section>
   ${extrasCard()}
   <section class="card"><div class="eyebrow">Peso</div>${weightForm()}</section>
-  <section class="card"><div class="eyebrow">Esta semana</div>${weekStrip()}</section>`;
+  ${calendarCard()}`;
+}
+let calOff=0,calDay=null;
+function calendarCard(){
+  if(!calDay)calDay=TODAY;const R=ROUTINES();
+  const dates=weekDates(calOff);const a=parseYmd(dates[0]),b=parseYmd(dates[6]);
+  const lab=a.getMonth()===b.getMonth()?`${a.getDate()} – ${b.getDate()} de ${b.toLocaleDateString('es-ES',{month:'long'})}`:`${a.toLocaleDateString('es-ES',{day:'numeric',month:'short'})} – ${b.toLocaleDateString('es-ES',{day:'numeric',month:'short'})}`;
+  const strip=dates.map(ds=>{const w=weekInfo(ds);const done=w.rid&&S.sessions[ds+'_'+w.rid];const any=Object.values(S.sessions).some(x=>x&&x.date===ds);
+    return `<button class="wd ${ds===TODAY?'today':''} ${ds===calDay?'sel':''}" data-calday="${ds}"><b>${DAYN[dow(parseYmd(ds))][0]}</b><span class="num">${parseYmd(ds).getDate()}</span><span class="dot ${done||any?'done':(w.type!=='rest'?'gym':'')}"></span></button>`}).join('');
+  const d=calDay;const w=weekInfo(d);const r=w.rid&&R[w.rid];const past=d<TODAY,isT=d===TODAY;
+  const sess=Object.values(S.sessions).filter(x=>x&&x.date===d);
+  const doc=S.days[d];const tt=totals(d);const wt=S.weights[d];
+  const sessTxt=sess.map(x=>{const rr=R[x.rid];const sets=Object.entries(x.sets||{});const nd=sets.reduce((a,[,l])=>a+l.filter(y=>y.done).length,0);
+    const det=sets.map(([i,l])=>{const e=rr&&rr.ex[i];if(!e)return '';const kg=Math.max(0,...l.map(y=>parseFloat(y.kg)||0));const dn=l.filter(y=>y.done).length;return `<li><span>${esc(e.n)}</span><b class="num">${dn} × ${esc(l[0]&&l[0].v)}${kg?' · '+fmt1(kg)+' kg':''}</b></li>`}).join('');
+    return `<div class="calbox ok"><b>💪 ${esc(rr?rr.short:x.rid)}</b> <span class="small muted">${nd} series hechas${x.len?' · '+lenOf(x.len)+' min':''}</span><ul class="mini">${det}</ul></div>`}).join('');
+  const plan=r?`${past&&!sess.length?'<div class="calbox bad">❌ No registraste el entreno: '+esc(r.short)+'</div>':''}${!past&&!sess.length?`<div class="calbox">🏋️ ${isT?'Hoy toca':'Toca'}: <b>${esc(r.short)}</b>${isT?` <button class="btn sm" data-go="${w.rid}">Empezar</button>`:''}</div>`:''}`:(!sess.length?`<div class="calbox">😌 ${w.type==='swim'?'Cardio suave':'Descanso'}</div>`:'');
+  const meals=MEALS.map(sl=>{const dd=doc||{};if(dd.skip&&dd.skip[sl.k])return `<li><span>${esc(sl.label)}</span><span class="muted">No se hace</span></li>`;const o=chosen(d,sl);const ate=dd.eaten&&dd.eaten[sl.k];
+    return `<li><span>${past||isT?(ate?'✅ ':'▫️ '):''}${esc(sl.label)}: ${esc(o.n)}</span><b class="num">${o.kcal}</b></li>`}).join('');
+  const ex=(doc&&doc.extras)||[];
+  return `<section class="card"><div class="row between"><div class="eyebrow">Calendario</div>${calOff||calDay!==TODAY?'<button class="btn ghost sm" data-calday="today">Hoy</button>':''}</div>
+   <div class="row between"><button class="btn ghost sm" data-calweek="-1" aria-label="Semana anterior">‹</button><b class="small">${esc(lab)}</b><button class="btn ghost sm" data-calweek="1" aria-label="Semana siguiente">›</button></div>
+   <div class="week">${strip}</div>
+   <div class="calday"><h3>${esc(parseYmd(d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}))}${isT?' · hoy':''}</h3>
+    ${sessTxt}${plan}
+    ${past||isT?`<div class="calbox"><div class="row between"><b>🍽️ Comido</b><span class="num small">${tt.ek} / ${target(d)} kcal · ${tt.ep} g prot.</span></div></div>`:''}
+    <ul class="mini">${meals}</ul>
+    ${ex.length?`<div class="small"><b>Picoteo:</b> ${ex.map(x=>(x.e||'')+' '+esc(x.n)).join(', ')} <span class="muted num">(+${tt.xk} kcal)</span></div>`:''}
+    ${wt?`<div class="small">⚖️ Peso: <b class="num">${fmt1(wt.kg)} kg</b></div>`:''}
+    <button class="btn ghost sm" data-dietgo="${d}">Ver o cambiar el menú de ese día</button></div>
+  </section>`;
 }
 function weightForm(){
   const has=S.weights[TODAY];
@@ -281,7 +339,7 @@ function viewEntreno(){
   if(!curRid)return head+'<section class="card"><p>No hay rutinas. Créalas en Ajustes → Rutinas.</p></section>';
   if(!draft||draft.rid!==curRid||draft.date!==TODAY)draft=loadDraft(curRid);
   const r=R[curRid];const saved=S.sessions[TODAY+'_'+curRid];
-  const pl=fitDraft(r);const inc=new Set(pl.list.map(x=>x.i));const len=draft.len||'completo',en=draft.en||'normal';
+  const pl=fitDraft(r);const inc=new Set(pl.list.map(x=>x.i));const len=lenOf(draft.len),en=draft.en||'normal';
   return `${head}
   <div class="seg" role="group" aria-label="Rutina">${Object.entries(R).map(([k,v])=>`<button aria-pressed="${k===curRid}" data-rid="${k}">${esc(v.short)}</button>`).join('')}</div>
   <section class="card"><div class="row between"><h2>${esc(r.name)}</h2>${saved?'<span class="chip ok">Guardada</span>':''}</div>
@@ -290,7 +348,7 @@ function viewEntreno(){
    <div class="small"><b>¿Cómo vas de ganas?</b></div>
    <div class="seg" role="group" aria-label="Energía">${ENERGY.map(([k,l])=>`<button aria-pressed="${en===k}" data-energy="${k}">${l}</button>`).join('')}</div>
    <div class="row"><span class="chip gym num">⏱ ~${pl.min} min</span><span class="chip num">${pl.list.length} de ${r.ex.length} ejercicios</span><span class="chip num">${pl.list.reduce((a,x)=>a+x.s,0)} series</span></div>
-   <p class="note">${len==='express'?'Lo esencial: los 3 ejercicios principales, sin cardio. Ideal si vas justo.':len==='normal'?'Quitamos los últimos ejercicios (los accesorios).':'La rutina entera.'} ${en==='baja'?'Con pocas ganas: una serie menos en cada ejercicio. Lo importante es ir.':en==='alta'?'Con muchas ganas: una serie extra en los dos primeros.':''}</p></div>
+   <p class="note">${r.ex.every(e=>e.t==='cardio')?'Cardio continuo de '+pl.min+' min a ritmo cómodo.':len==='30'?'Lo esencial: los ejercicios principales, sin cardio. Ideal si vas justo.':len==='60'?'Quitamos los últimos ejercicios (los accesorios) para entrar en una hora.':'La rutina entera con series extra en los ejercicios con peso.'+(pl.extra?' Termina con <b>'+pl.extra+' min de cardio suave</b> (cinta, bici o elíptica).':'')} ${en==='baja'?'Con pocas ganas: una serie menos en cada ejercicio. Lo importante es ir.':en==='alta'?'Con muchas ganas: una serie extra en los dos primeros.':''}</p></div>
   <p class="note">Empieza con 5-10 min de calentamiento suave. Apunta el peso de cada serie; la próxima vez verás lo que levantaste.</p>
   ${r.ex.map((e,i)=>{if(!inc.has(i))return '';const prev=e.t==='kg'?lastKg(curRid,i):null;const sets=(draft.sets[i]||[]);
     const unit=e.t==='time'?'Seg':e.t==='cardio'?'Min':'Reps';
@@ -776,12 +834,25 @@ document.addEventListener('click',async e=>{
   if(D.entview){entView=D.entview;return render()}
   if(D.week!==undefined){weekOff=D.week==='0'?0:weekOff+Number(D.week);return render()}
   if(D.quick!==undefined){const q=QUICK()[D.quick];addExtras([q]);if(navigator.vibrate)navigator.vibrate(15);return toast((q.e?q.e+' ':'')+q.n+' · +'+q.kcal+' kcal')}
+  if(D.calweek){calOff+=Number(D.calweek);const ds=weekDates(calOff);calDay=ds.includes(TODAY)?TODAY:ds[0];return render()}
+  if(D.calday){if(D.calday==='today'){calOff=0;calDay=TODAY}else calDay=D.calday;return render()}
+  if(D.dietgo){dietDay=D.dietgo;return setTab('dieta')}
+  if(D.snackedit){snackEdit=!snackEdit;return render()}
+  if(D.qrm!==undefined){const q=clone(QUICK());const x=q.splice(Number(D.qrm),1)[0];saveShared('quick',q);return toast('Botón quitado: '+x.n)}
+  if(D.focusfood){const el=$('#ftext');if(el){el.focus();el.scrollIntoView({block:'center'})}return}
+  if(D.fai){extraText=fText;await aiEstimate();if(!aiMsg.startsWith('No'))fText='';return render()}
+  if(D.fadd){const r=calcFood(fText);let item;
+    if(D.fadd==='manual'||D.fadd==='manualbtn'){const k=parseInt(($('#fkcal')||{}).value,10);if(!(k>=0))return toast('Pon las kcal');item={e:'🍽️',n:fText.trim().slice(0,40),kcal:k,p:0}}
+    else{if(!r)return;item={e:r.e,n:(fText.trim().length<=28?fText.trim().charAt(0).toUpperCase()+fText.trim().slice(1):r.n),kcal:r.kcal,p:r.p,c:r.c,f:r.f}}
+    if(D.fadd==='btn'||D.fadd==='manualbtn'){const q=clone(QUICK());q.push({e:item.e,n:item.n,kcal:item.kcal,p:item.p});saveShared('quick',q)}
+    if(D.fadd==='day'||D.fadd==='manual'){addExtras([item]);toast((item.e||'')+' '+item.n+' · +'+item.kcal+' kcal')}else toast('Botón añadido: '+item.n);
+    fText='';return render()}
   if(D.undo){const doc=clone(dayDoc(TODAY));const x=(doc.extras||[]).pop();if(!x)return;save('days',TODAY,doc);return toast('Quitado: '+x.n)}
   if(D.delextra!==undefined){const doc=clone(dayDoc(TODAY));doc.extras=(doc.extras||[]).filter((_,i)=>i!==Number(D.delextra));return save('days',TODAY,doc)}
   if(D.go){curRid=D.go;draft=null;entView='sesion';if(D.golen){draft=loadDraft(D.go);draft.len=D.golen;keepDraft()}return setTab('entreno')}
   if(D.rid){curRid=D.rid;draft=null;return render()}
   if(D.eat){const doc=clone(dayDoc(TODAY));doc.date=TODAY;doc.eaten ||= {};doc.meals ||= {};doc.eaten[D.eat]=!doc.eaten[D.eat];return save('days',TODAY,doc)}
-  if(D.cook){const d=dietDay||TODAY;const doc=clone(dayDoc(d));doc.date=d;doc.meals ||= {};doc.eaten ||= {};doc.cook=D.cook;
+  if(D.cook){const d=tab==='dieta'?(dietDay||TODAY):TODAY;const doc=clone(dayDoc(d));doc.date=d;doc.meals ||= {};doc.eaten ||= {};doc.cook=D.cook;
     const meals=MEALS;for(const sl of meals){const id=doc.meals[sl.k];const o=sl.opts.find(x=>x.id===id);if(o&&!poolOf(sl,doc).includes(o))delete doc.meals[sl.k]}return save('days',d,doc)}
   if(D.meal){const d=tab==='dieta'?dietDay:TODAY;const doc=clone(dayDoc(d));doc.date=d;doc.meals ||= {};doc.eaten ||= {};doc.meals[D.meal]=D.opt;return save('days',d,doc)}
   if(D.skip){const d=dietDay;const doc=clone(dayDoc(d));doc.date=d;doc.meals ||= {};doc.skip ||= {};doc.skip[D.skip]=!doc.skip[D.skip];return save('days',d,doc)}
@@ -794,7 +865,7 @@ document.addEventListener('click',async e=>{
   if(D.len){draft.len=D.len;keepDraft();return render()}
   if(D.energy){draft.en=D.energy;keepDraft();return render()}
   if(D.done){const [i,j]=D.done.split('-');const s=draft.sets[i][j];s.done=!s.done;keepDraft();return render()}
-  if(D.save==='session'){const id=TODAY+'_'+curRid;const pl=planOf(ROUTINES()[curRid],draft.len||'completo',draft.en||'normal');const sets={};pl.list.forEach(x=>{sets[x.i]=draft.sets[x.i]||[]});const data={date:TODAY,rid:curRid,sets,len:draft.len||'completo',en:draft.en||'normal',savedAt:Date.now()};
+  if(D.save==='session'){const id=TODAY+'_'+curRid;const pl=planOf(ROUTINES()[curRid],lenOf(draft.len),draft.en||'normal');const sets={};pl.list.forEach(x=>{sets[x.i]=draft.sets[x.i]||[]});const data={date:TODAY,rid:curRid,sets,len:lenOf(draft.len),en:draft.en||'normal',savedAt:Date.now()};
     draft.at=data.savedAt;lsSet(lk('draft'),null);save('sessions',id,data);return toast('Sesión guardada. ¡Buen trabajo! 💪')}
   if(D.delsession){if(D.armed){remove('sessions',D.delsession);return toast('Sesión borrada')}
     D.armed='1';b.textContent='Borrar';b.style.color='var(--bad)';b.style.fontSize='13px';return}
@@ -846,6 +917,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{
   const el=e.target;
   if(el.id&&el.id.startsWith('pf-')&&pf&&el.dataset.pfs===undefined){const k=el.id.slice(3);const was=!!pfValid();pf[k]=el.value;if(!!pfValid()!==was||pfValid())softRender();return}
+  if(el.id==='ftext'){fText=el.value;aiMsg='';const b=document.getElementById('fprev');if(b)b.innerHTML=foodPreview();return}
   if(el.id==='xtext'){extraText=el.value;return}
   if(el.id==='xname'){xName=el.value;return}
   if(el.id==='xkcal'){xKcal=el.value;return}
