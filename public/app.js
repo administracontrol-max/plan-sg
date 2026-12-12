@@ -117,9 +117,13 @@ function dayDoc(d){return dayDocOf(PID,d)}
 const COOK=[['nada','⚡ Nada','5 min',5],['poco','⏱ Poco','15 min',15],['tiempo','👩‍🍳 Tengo tiempo','sin límite',999]];
 const cookMax=doc=>(COOK.find(c=>c[0]===(doc&&doc.cook))||COOK[2])[3];
 function poolOf(slot,doc){const mx=cookMax(doc);const l=slot.opts.filter(o=>(Number(o.t)||0)<=mx);return l.length?l:slot.opts}
+const dayKind=d=>{try{return weekInfo(d).type==='rest'?'descanso':'entreno'}catch(e){return 'entreno'}};
+const UD_G={'Huevos':60,'Plátano':120,'Fruta':150,'Tomate':120,'Cebolla':150,'Yogur +Proteínas':120,'Tortillas de trigo':40,'Tortitas de arroz':8,'Latas de atún al natural':56,'Vasitos de arroz basmati':125,'Burger meat de pollo':110,'Loncha de queso light':20,'Pepino':200,'Ensalada en bolsa (ración)':100,'Bolsa de verduras para wok':300};
+const ingGrams=([q,u,n])=>u==='ud'&&UD_G[n]?' (≈ '+Math.round(q*UD_G[n])+' g)':'';
 function chosenIn(meals,doc,d,slot){
   const id=doc.meals&&doc.meals[slot.k];let pool=poolOf(slot,doc);
   if(slot.k==='des'){const q=pool.filter(o=>(Number(o.t)||0)<=3);if(q.length)pool=q} // desayunos: por defecto, sin cocinar
+  if(slot.k==='cen'){const ty=dayKind(d);const q=pool.filter(o=>o.dia===ty);if(q.length)pool=q} // cena según entreno o descanso
   return slot.opts.find(o=>o.id===id)||pool[(dow(parseYmd(d))+meals.indexOf(slot))%pool.length];
 }
 const macroTxt=o=>`${o.kcal} kcal · P ${o.p} g${o.c!=null?' · H '+o.c+' g':''}${o.f!=null?' · G '+o.f+' g':''}`;
@@ -417,13 +421,14 @@ function viewDieta(){
   const dates=weekDates(Math.floor((parseYmd(dietDay)-parseYmd(weekDates(0)[0]))/(7*864e5)));
   const d=dietDay;const doc=dayDoc(d);const t=totals(d);const tg=target(d);
   const strip=`<div class="row between"><button class="btn ghost sm" data-dietweek="-7" aria-label="Semana anterior">‹</button><b class="small">${esc(fmtDate(dates[0]))} – ${esc(fmtDate(dates[6]))}</b><button class="btn ghost sm" data-dietweek="7" aria-label="Semana siguiente">›</button></div>
-  <div class="week">${dates.map(ds=>{const w=weekInfo(ds);return `<button class="wd ${ds===TODAY?'today':''} ${ds===d?'sel':''}" data-dietday="${ds}"><b>${DAYN[dow(parseYmd(ds))][0]}</b><span class="num">${parseYmd(ds).getDate()}</span><span class="muted">${w.type==='rest'?'Libre':'Entreno'}</span></button>`}).join('')}</div>`;
+  <div class="week">${dates.map(ds=>{const w=weekInfo(ds);return `<button class="wd ${ds===TODAY?'today':''} ${ds===d?'sel':''}" data-dietday="${ds}"><b>${DAYN[dow(parseYmd(ds))][0]}</b><span class="num">${parseYmd(ds).getDate()}</span><span class="muted">${w.type==='rest'?'Descanso':w.type==='swim'?'Cardio':'Fuerza'}</span><span>${w.type==='rest'?'🌙':'💪'}</span></button>`}).join('')}</div>`;
   void off;
   return `${topbar()}<div><div class="eyebrow">Menú semanal</div><h1>Dieta</h1></div>
   ${statusNote()}
   ${strip}
   ${d===TODAY?extrasCard():''}
   <section class="card"><div class="row between"><div class="eyebrow">${esc(fmtDate(d))}${d===TODAY?' · hoy':''}</div><span class="chip food num">${t.pk} kcal · ${t.pp} g prot.</span></div>
+   <div class="calbox ${weekInfo(d).type==='rest'?'':'ok'}">${weekInfo(d).type==='rest'?'🌙 <b>Día de descanso</b>: menos calorías y cena ligera.':'💪 <b>Día de '+(weekInfo(d).type==='swim'?'cardio':'fuerza ('+esc((ROUTINES()[weekInfo(d).rid]||{}).short||'')+')')+'</b>: entrenas por la tarde, así que toca más energía y una cena que sacie.'}</div>
    <p class="note">Objetivo de este día: <b>${tg} kcal</b> y <b>${TARGET.protein} g</b> de proteína. Elige un plato en cada comida; la lista de la compra se hace sola con lo que elijáis.</p>
    ${t.pk>tg+100?`<p class="note">Este menú se pasa ${t.pk-tg} kcal del objetivo. En días libres quita la media mañana o un vasito de arroz.</p>`:''}
    <div class="cook"><div class="small"><b>¿Tenéis tiempo para cocinar este día?</b></div>
@@ -432,7 +437,9 @@ function viewDieta(){
    ${MEALS.map(s=>{const o=chosen(d,s);const on=!!(doc.eaten&&doc.eaten[s.k]);const skip=!!(doc.skip&&doc.skip[s.k]);
     return `<div class="slot"><div class="row between"><h3>${esc(s.label)}</h3><div class="row">${d===TODAY&&!skip?`<button class="check" aria-pressed="${on}" data-eat="${s.k}" aria-label="Marcar ${esc(s.label)} como comida">✓</button>`:''}<button class="btn ghost sm" data-skip="${s.k}">${skip?'Incluir':'Saltar'}</button></div></div>
     ${skip?'<p class="note">Esta comida no se hace este día (comes fuera, etc.). No cuenta en la compra.</p>':(()=>{const pool=poolOf(s,doc);const hid=s.opts.length-pool.length;const show=pool.includes(o)?pool:[o,...pool];
-      return show.map(x=>`<button class="opt" aria-pressed="${x.id===o.id}" data-meal="${s.k}" data-opt="${x.id}"><span class="row between" style="gap:6px"><b>${esc(x.n)}</b>${x.t!=null?`<span class="tm num">⏱ ${x.t?x.t+' min':'0 min'}</span>`:''}</span><span class="small">${esc(optDesc(x))}</span><span class="k num">${macroTxt(x)}</span></button>`).join('')+(hid?`<p class="note">${hid} plato${hid>1?'s':''} más necesita${hid>1?'n':''} más tiempo de cocina.</p>`:'')})()}</div>`}).join('')}
+      const ty=dayKind(d);const ord=s.k==='cen'?[...show.filter(x=>x.dia===ty),...show.filter(x=>x.dia!==ty)]:show;
+      return ord.map(x=>`<div class="opt" aria-pressed="${x.id===o.id}"><button class="optsel" data-meal="${s.k}" data-opt="${x.id}"><span class="row between" style="gap:6px"><b>${esc(x.n)}</b>${x.t!=null?`<span class="tm num">⏱ ${x.t?x.t+' min':'0 min'}</span>`:''}</span>${s.k==='cen'&&x.dia?`<span class="dtag ${x.dia}">${x.dia==='entreno'?'💪 Saciante · día de entreno':'🌙 Ligera · día de descanso'}</span>`:''}<span class="k num">${macroTxt(x)}</span></button>
+        <details class="ing"><summary class="small">Ingredientes y cantidades</summary><ul>${(x.ing||[]).map(i=>`<li><span>${esc(i[2])}</span><b class="num">${esc(qtyIng(i))}${esc(ingGrams(i))}</b></li>`).join('')}</ul>${x.d?`<p class="note">👉 ${esc(x.d)}</p>`:''}<p class="note">Cantidades para tu ración, en crudo. Pésalo con la báscula.</p></details></div>`).join('')+(hid?`<p class="note">${hid} plato${hid>1?'s':''} más necesita${hid>1?'n':''} más tiempo de cocina.</p>`:'')})()}</div>`}).join('')}
   </section>
   <section class="card"><div class="eyebrow">Tus objetivos</div>
    <div class="stats"><div class="stat"><span class="small muted">Días de entreno</span><b class="num">${TARGET.gym}</b><span class="small muted">kcal</span></div>

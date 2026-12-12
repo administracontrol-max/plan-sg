@@ -1387,7 +1387,8 @@
        "Pan integral",
        "H"
       ]
-     ]
+     ],
+     "dia": "descanso"
     },
     {
      "id": "cen2",
@@ -1422,7 +1423,8 @@
        "Aceite de oliva",
        "O"
       ]
-     ]
+     ],
+     "dia": "entreno"
     },
     {
      "id": "cen3",
@@ -1451,7 +1453,8 @@
        "Pan integral",
        "H"
       ]
-     ]
+     ],
+     "dia": "entreno"
     },
     {
      "id": "cen4",
@@ -1486,7 +1489,8 @@
        "Ensalada en bolsa (ración)",
        "V"
       ]
-     ]
+     ],
+     "dia": "descanso"
     },
     {
      "id": "cen5",
@@ -1527,7 +1531,8 @@
        "Salsa César light",
        "O"
       ]
-     ]
+     ],
+     "dia": "descanso"
     },
     {
      "id": "cen6",
@@ -1557,7 +1562,8 @@
        "H"
       ]
      ],
-     "d": "Calentar la crema; huevo cocido o poché"
+     "d": "Calentar la crema; huevo cocido o poché",
+     "dia": "descanso"
     },
     {
      "id": "cen7",
@@ -1586,7 +1592,8 @@
        "Aguacate",
        "V"
       ]
-     ]
+     ],
+     "dia": "entreno"
     },
     {
      "id": "cen8",
@@ -1628,7 +1635,107 @@
        "V"
       ]
      ],
-     "d": "Al horno o airfryer 8 min"
+     "d": "Al horno o airfryer 8 min",
+     "dia": "entreno"
+    },
+    {
+     "id": "cen9",
+     "n": "Pollo con arroz y verduras salteadas",
+     "t": 12,
+     "p": 43,
+     "c": 45,
+     "f": 10,
+     "kcal": 440,
+     "dia": "entreno",
+     "ing": [
+      [
+       150,
+       "g",
+       "Pechuga de pollo",
+       "P"
+      ],
+      [
+       1,
+       "ud",
+       "Vasitos de arroz basmati",
+       "H"
+      ],
+      [
+       200,
+       "g",
+       "Verduras congeladas para saltear",
+       "V"
+      ],
+      [
+       5,
+       "ml",
+       "Aceite de oliva virgen extra",
+       "O"
+      ]
+     ],
+     "d": "Saltea el pollo en tiras, añade las verduras y el arroz 2 min al microondas"
+    },
+    {
+     "id": "cen10",
+     "n": "Salmón con boniato",
+     "t": 15,
+     "p": 34,
+     "c": 43,
+     "f": 20,
+     "kcal": 490,
+     "dia": "entreno",
+     "ing": [
+      [
+       150,
+       "g",
+       "Salmón",
+       "P"
+      ],
+      [
+       200,
+       "g",
+       "Boniato",
+       "H"
+      ],
+      [
+       1,
+       "ud",
+       "Ensalada en bolsa (ración)",
+       "V"
+      ]
+     ],
+     "d": "Boniato en dados 8 min al microondas; salmón a la plancha 3-4 min por lado"
+    },
+    {
+     "id": "cen11",
+     "n": "Pollo a la plancha con verduras al horno",
+     "t": 20,
+     "p": 39,
+     "c": 15,
+     "f": 8,
+     "kcal": 290,
+     "dia": "descanso",
+     "ing": [
+      [
+       150,
+       "g",
+       "Pechuga de pollo",
+       "P"
+      ],
+      [
+       250,
+       "g",
+       "Verduras para horno",
+       "V"
+      ],
+      [
+       5,
+       "ml",
+       "Aceite de oliva virgen extra",
+       "O"
+      ]
+     ],
+     "d": "Verduras 20 min al horno a 200º; pollo a la plancha"
     }
    ]
   }

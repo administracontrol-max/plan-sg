@@ -58,6 +58,12 @@ for (const k of SHARED_KEYS) {
 { const ml = sharedGet0('meals'); if (Array.isArray(ml) && ml.length && !ml.some(sl => sl.opts.some(o => o.t !== undefined))) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.meals), now(), 'meals'); }
 // Migración: «Natación o bici» pasa a llamarse «Cardio» (bici, natación o running a elegir).
 { const r = sharedGet0('routines'); if (r && r.swim && r.swim.short !== 'Cardio') { r.swim.name = 'Cardio'; r.swim.short = 'Cardio'; db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(r), now(), 'routines'); } }
+// Migración: cenas para día de entreno (más saciantes) o de descanso (más ligeras).
+{ const ml = sharedGet0('meals'); const cs = Array.isArray(ml) && ml.find(sl => sl.k === 'cen'); const dc = DEFAULTS.meals.find(sl => sl.k === 'cen');
+  if (cs && dc && !cs.opts.some(o => o.dia)) { const tag = Object.fromEntries(dc.opts.map(o => [o.id, o.dia]));
+    cs.opts.forEach(o => { if (tag[o.id]) o.dia = tag[o.id]; }); const have = new Set(cs.opts.map(o => o.id));
+    cs.opts.push(...dc.opts.filter(o => /^cen(9|1[01])$/.test(o.id) && !have.has(o.id)));
+    db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(ml), now(), 'meals'); } }
 // Migración: frases antiguas -> crecimiento personal y emprendimiento (si no se personalizaron).
 if (!kvGet('quotes_v2')) { const q = sharedGet0('quotes'); if (Array.isArray(q) && q.includes('La constancia gana a la motivación. Hoy, solo cumple.')) db.prepare('UPDATE shared SET data=?,updated=? WHERE k=?').run(JSON.stringify(DEFAULTS.quotes), now(), 'quotes'); kvSet('quotes_v2', '1'); }
 { const ml = sharedGet0('meals'); const ds = Array.isArray(ml) && ml.find(sl => sl.k === 'des'); const dd = DEFAULTS.meals.find(sl => sl.k === 'des');
