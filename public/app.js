@@ -119,7 +119,7 @@ const cookMax=doc=>(COOK.find(c=>c[0]===(doc&&doc.cook))||COOK[2])[3];
 function poolOf(slot,doc){const mx=cookMax(doc);const l=slot.opts.filter(o=>(Number(o.t)||0)<=mx);return l.length?l:slot.opts}
 const dayKind=d=>{try{return weekInfo(d).type==='rest'?'descanso':'entreno'}catch(e){return 'entreno'}};
 const UD_G={'Huevos':60,'Plátano':120,'Fruta':150,'Tomate':120,'Cebolla':150,'Yogur +Proteínas':120,'Tortillas de trigo':40,'Tortitas de arroz':8,'Latas de atún al natural':56,'Vasitos de arroz basmati':125,'Burger meat de pollo':110,'Loncha de queso light':20,'Pepino':200,'Ensalada en bolsa (ración)':100,'Bolsa de verduras para wok':300};
-const ingGrams=([q,u,n])=>u==='ud'&&UD_G[n]?' (≈ '+Math.round(q*UD_G[n])+' g)':'';
+const ingGrams=([q,u,n])=>{n=n.replace(/ \((en vez de|quitado) .*$/,'');return u==='ud'&&UD_G[n]?' (≈ '+Math.round(q*UD_G[n])+' g)':''};
 function chosenIn(meals,doc,d,slot){
   const id=doc.meals&&doc.meals[slot.k];let pool=poolOf(slot,doc);
   if(slot.k==='des'){const q=pool.filter(o=>(Number(o.t)||0)<=3);if(q.length)pool=q} // desayunos: por defecto, sin cocinar
@@ -275,7 +275,7 @@ function viewHoy(){
    <div class="cookq"><button class="cq ${doc.cook==='poco'||doc.cook==='nada'?'on':''}" data-cook="poco"><span>⚡</span><b>Comida exprés</b><small>Platos de 15 min o menos</small></button><button class="cq ${!doc.cook||doc.cook==='tiempo'?'on':''}" data-cook="tiempo"><span>👩‍🍳</span><b>Puedo cocinar</b><small>Platos más elaborados</small></button></div>
    ${MEALS.map(s=>{if(doc.skip&&doc.skip[s.k])return '';const o=chosen(TODAY,s);if(!o)return '';const on=!!(doc.eaten&&doc.eaten[s.k]);
      return `<div class="mealrow"><div style="min-width:0"><div class="small muted">${esc(s.label)}${o.t!=null?' · ⏱ '+o.t+' min':''}</div><div><b>${esc(o.n)}</b></div><div class="muted small num">${macroTxt(o)}</div>
-      <details class="ing"><summary class="small">Ingredientes${o.d?' y preparación':''}</summary><ul>${(o.ing||[]).map(i=>`<li><span>${esc(i[2])}</span><b class="num">${esc(qtyIng(i))}</b></li>`).join('')}</ul>${o.d?`<p class="note">👉 ${esc(o.d)}</p>`:''}</details></div>
+      <details class="ing"><summary class="small">Ingredientes${o.d?' y preparación':''}</summary><ul>${(o.ing||[]).map(dietIng).map(i=>`<li><span>${esc(i[2])}</span><b class="num">${esc(qtyIng(i))}</b></li>`).join('')}</ul>${o.d?`<p class="note">👉 ${esc(o.d)}</p>`:''}</details></div>
       <button class="check" aria-pressed="${on}" aria-label="Marcar ${esc(s.label)} como comida" data-eat="${s.k}">✓</button></div>`}).join('')}
    <button class="btn ghost" data-tabgo="dieta">Ver menú de la semana</button>
   </section>
@@ -441,7 +441,7 @@ function viewDieta(){
     ${skip?'<p class="note">Esta comida no se hace este día (comes fuera, etc.). No cuenta en la compra.</p>':(()=>{const pool=poolOf(s,doc);const hid=s.opts.length-pool.length;const show=pool.includes(o)?pool:[o,...pool];
       const ty=dayKind(d);const ord=s.k==='cen'?[...show.filter(x=>x.dia===ty),...show.filter(x=>x.dia!==ty)]:show;
       return ord.map(x=>`<div class="opt" aria-pressed="${x.id===o.id}"><button class="optsel" data-meal="${s.k}" data-opt="${x.id}"><span class="row between" style="gap:6px"><b>${esc(x.n)}</b>${x.t!=null?`<span class="tm num">⏱ ${x.t?x.t+' min':'0 min'}</span>`:''}</span>${s.k==='cen'&&x.dia?`<span class="dtag ${x.dia}">${x.dia==='entreno'?'💪 Saciante · día de entreno':'🌙 Ligera · día de descanso'}</span>`:''}<span class="k num">${macroTxt(x)}</span></button>
-        <details class="ing"><summary class="small">Ingredientes y cantidades</summary><ul>${(x.ing||[]).map(i=>`<li><span>${esc(i[2])}</span><b class="num">${esc(qtyIng(i))}${esc(ingGrams(i))}</b></li>`).join('')}</ul>${x.d?`<p class="note">👉 ${esc(x.d)}</p>`:''}<p class="note">Cantidades para tu ración, en crudo. Pésalo con la báscula.</p></details></div>`).join('')+(hid?`<p class="note">${hid} plato${hid>1?'s':''} más necesita${hid>1?'n':''} más tiempo de cocina.</p>`:'')})()}</div>`}).join('')}
+        <details class="ing"><summary class="small">Ingredientes y cantidades</summary><ul>${(x.ing||[]).map(dietIng).map(i=>`<li><span>${esc(i[2])}</span><b class="num">${esc(qtyIng(i))}${esc(ingGrams(i))}</b></li>`).join('')}</ul>${x.d?`<p class="note">👉 ${esc(x.d)}</p>`:''}<p class="note">Cantidades para tu ración, en crudo. Pésalo con la báscula.</p></details></div>`).join('')+(hid?`<p class="note">${hid} plato${hid>1?'s':''} más necesita${hid>1?'n':''} más tiempo de cocina.</p>`:'')})()}</div>`}).join('')}
   </section>
   <section class="card"><div class="eyebrow">Tus objetivos</div>
    <div class="stats"><div class="stat"><span class="small muted">Días de entreno</span><b class="num">${TARGET.gym}</b><span class="small muted">kcal</span></div>
@@ -475,7 +475,20 @@ function shopCal(){
    <div class="sdays">${wk.map((d,i)=>{const past=d<TODAY;return `<button class="sday${sel.has(d)?' on':''}" data-sday="${d}" ${past?'disabled':''} aria-pressed="${sel.has(d)}"><span>${L[i]}</span><b>${parseYmd(d).getDate()}</b></button>`}).join('')}</div>
    <div class="row"><button class="btn ghost sm" data-sdq="all">Toda la semana</button><button class="btn ghost sm" data-sdq="lv">Lunes a viernes</button><button class="btn ghost sm" data-sdq="fin">Fin de semana</button><button class="btn ghost sm" data-sdq="none">Quitar esta semana</button></div></div>`;
 }
-function buildShop(){
+// Ahorro: ingredientes caros → alternativas baratas con proteína parecida [nuevo, unidad, factor]
+const LOWSWAP={'Salmón':['Merluza o bacalao congelado','g',1.1],'Gambas peladas congeladas':['Merluza o bacalao congelado','g',1],
+ 'Salmón ahumado':['Pechuga de pavo en lonchas','g',1],'Carne picada de vacuno 5%':['Pechuga de pollo','g',1],'Taquitos de pechuga de pavo':['Pechuga de pollo','g',1],
+ 'Jamón serrano':['Pechuga de pavo en lonchas','g',1.3],'Mozzarella light':['Queso fresco 0% tipo Burgos','g',1.3],'Queso parmesano':['Queso rallado','g',1],
+ 'Skyr natural':['Queso fresco batido 0%','g',1],'Hummus':['Garbanzos cocidos (bote)','g',1],'Vasitos de arroz basmati':['Arroz basmati','g',40],
+ 'Almendras':['Crema de cacahuete','g',1],'Nueces':['Crema de cacahuete','g',1],'Aguacate':['Aceite de oliva','g',0.15],'Muesli':['Copos de avena','g',1],
+ 'Frutos rojos congelados':['Fruta','ud',0.008],'Tortitas de arroz':['Pan integral','g',10],'Aceite de oliva virgen extra':['Aceite de oliva','g',0.92]};
+// Extras que se pueden quitar si no llega el presupuesto (por orden)
+const EXTRAS=['Miel','Mermelada sin azúcar','Picatostes','Salsa César light','Queso parmesano','Queso rallado','Leche de coco light','Frutos rojos congelados','Nueces','Almendras','Crema de cacahuete','Hummus','Salmón ahumado','Aguacate','Muesli','Tomate frito','Salsa de soja'];
+let SHOPSW=new Set(lsGet('shopsw',[])||[]),DROPPED=new Set(lsGet('shopdrop',[])||[]);const ALLSW=new Set(Object.keys(LOWSWAP));
+function swapIng(i,sw=SHOPSW){const s=sw.has(i[2])&&LOWSWAP[i[2]];if(!s)return i;const q=Number(i[0])*s[2];return [s[1]==='ud'?Math.max(0.5,Math.round(q*2)/2):Math.round(q),s[1],s[0],i[3],i[2]]}
+function dietIng(i){if(DROPPED.has(i[2]))return [i[0],i[1],i[2]+' (quitado de la compra por presupuesto)',i[3]];const t=swapIng(i);return t===i?i:[t[0],t[1],t[2]+' (en vez de '+i[2]+', para ahorrar)',t[3]]}
+function buildShop(){return buildShopWith(SHOPSW,DROPPED)}
+function buildShopWith(sw,drop){
   const who=shopWho||ST.profiles.map(p=>p.id);
   const agg={};
   for(const p of ST.profiles){
@@ -486,7 +499,7 @@ function buildShop(){
       for(const sl of meals){
         if(doc.skip&&doc.skip[sl.k])continue;
         const o=chosenIn(meals,doc,d,sl);if(!o)continue;
-        for(const [q,u,n,c] of o.ing||[]){const k=n+'|'+u;(agg[k] ||= {n,u,c:c||'O',q:0}).q+=Number(q)||0}
+        for(const ing of o.ing||[]){if(drop.has(ing[2]))continue;const [q,u,n,c]=swapIng(ing,sw);const k=n+'|'+u;(agg[k] ||= {n,u,c:c||'O',q:0}).q+=Number(q)||0}
       }
     }
   }
@@ -507,12 +520,30 @@ const hDot=h=>h==null?'':h>=75?'<span class="hd g" title="Sano">●</span>':h>=5
 function packsOf(x){const o=((ST.shared.shop||{}).packs||{})[x.n+'|'+x.u];return o!=null?o:(x.cost?x.cost.packs:x.prod?1:0)}
 function eurOf(x){return x&&x.prod?round2(packsOf(x)*x.prod.price):0}
 function round2(n){return Math.round(n*100)/100}
-async function mercaLoad(items,force){
-  const key=JSON.stringify(items.map(i=>[i.n,i.u,Math.round(i.q)]))+JSON.stringify(ST.shared.mercamap||{})+SHOPMODE+BUDGET;
+async function mercaLoad(_items,force){
+  const base=buildShopWith(new Set(),new Set());
+  const key=JSON.stringify(base.map(i=>[i.n,i.u,Math.round(i.q)]))+JSON.stringify(ST.shared.mercamap||{})+SHOPMODE+BUDGET;
   if(MERC.busy||(!force&&key===MERC.key))return;MERC.busy=true;MERC.key=key;
-  try{const [st,m]=await Promise.all([req('GET','/api/merca/status'),items.length?req('POST','/api/merca/match',{items:items.map(i=>({n:i.n,u:i.u,q:i.q,gu:UD_G[i.n]||0})),mode:SHOPMODE,budget:Number(String(BUDGET).replace(',','.'))||0}):{items:[]}]);
-    MERC.status=st;MERC.res=m.items?m:{items:[]};MERC.items={};(m.items||[]).forEach(x=>MERC.items[x.n+'|'+x.u]=x)}catch(e){}
-  MERC.busy=false;if(tab==='compra')render();
+  const bud=Number(String(BUDGET).replace(',','.'))||0;
+  const match=items=>items.length?req('POST','/api/merca/match',{items:items.map(i=>({n:i.n,u:i.u,q:i.q,gu:UD_G[i.n]||0})),mode:SHOPMODE,budget:bud}):Promise.resolve({items:[],total:0,fits:true});
+  try{
+    MERC.status=await req('GET','/api/merca/status');
+    const present=new Set(base.map(i=>i.n));
+    // 1) low cost: cambia todos los ingredientes caros. 2) compra normal con presupuesto: los cambia uno a uno (primero los más caros) hasta llegar. 3) si aún no llega, quita extras.
+    let sw=SHOPMODE==='lowcost'?new Set(ALLSW):new Set(),drop=new Set();
+    let m=await match(buildShopWith(sw,drop));
+    if(bud&&m.total>bud&&SHOPMODE!=='lowcost'){
+      const cost={};(m.items||[]).forEach(x=>{if(x.cost)cost[x.n]=(cost[x.n]||0)+x.cost.eur});
+      const order=[...ALLSW].filter(n=>present.has(n)).sort((a,b)=>(cost[b]||0)-(cost[a]||0));
+      for(const n of order){if(m.total<=bud)break;sw.add(n);m=await match(buildShopWith(sw,drop))}
+    }
+    if(bud&&m.total>bud){
+      for(const n of EXTRAS){if(m.total<=bud)break;if(!present.has(n))continue;drop.add(n);m=await match(buildShopWith(sw,drop))}
+    }
+    SHOPSW=sw;DROPPED=drop;lsSet('shopsw',[...sw]);lsSet('shopdrop',[...drop]);
+    MERC.swaps=[...sw].filter(n=>present.has(n)&&!drop.has(n)&&n!=='Aceite de oliva virgen extra').map(n=>[n,LOWSWAP[n][0]]);
+    MERC.res=m.items?m:{items:[]};MERC.items={};(m.items||[]).forEach(x=>MERC.items[x.n+'|'+x.u]=x)}catch(e){}
+  MERC.busy=false;if(tab==='compra'||tab==='dieta')render();
 }
 function mercaCard(items){
   const st=MERC.status;
@@ -531,6 +562,8 @@ function mercaCard(items){
    <div class="row"><label class="small" for="budget" style="flex:1">Máximo que quiero gastar (€)<input id="budget" type="number" inputmode="decimal" min="0" step="1" placeholder="Sin límite" value="${esc(BUDGET)}"></label><button class="btn ghost sm" data-budget="1" style="align-self:flex-end">Ajustar</button></div>
    <div class="money"><div><span class="small muted">Esta compra</span><b class="num">~${eur(total)}</b></div><div><span class="small muted">Falta por comprar</span><b class="num">~${eur(left)}</b></div></div>
    ${bud?(R.fits?`<p class="note ok">✅ Entra en tu presupuesto de ${eur(bud)}${R.swapped?' (he cambiado '+R.swapped+' producto'+(R.swapped>1?'s':'')+' por otros más baratos)':''}.</p>`:`<p class="note bad">⚠️ Con ${eur(bud)} no llega: lo mínimo posible es ~${eur(total)}. Quita alguna comida en Dieta («Saltar») o sube el presupuesto.</p>`):''}
+   ${(MERC.swaps||[]).length?`<div class="note"><b>💰 Cambios para ahorrar${SHOPMODE==='lowcost'?'':' (para llegar al presupuesto)'}:</b> ${MERC.swaps.map(([a,b])=>esc(a)+' → '+esc(b)).join(' · ')}. Ya salen así en Dieta.</div>`:''}
+   ${DROPPED.size?`<div class="note bad"><b>Quitado para llegar al presupuesto:</b> ${[...DROPPED].map(esc).join(', ')}. Son extras: la dieta sigue cuadrando de forma aproximada.</div>`:''}
    <div class="row shopbtns"><button class="btn sm" data-copyshop="1">📋 Copiar lista</button><button class="btn sm" data-mercalist="1">🛒 Hacer la lista en Mercadona</button><button class="btn sm ${MANUAL?'':'ghost'}" data-shopmanual="1" aria-pressed="${MANUAL}">✅ Compra manual</button></div>
    ${MERC.showPrompt?`<div class="note ok"><b>Instrucciones copiadas.</b> En la pestaña de Mercadona que se ha abierto: 1) entra con tu cuenta, 2) abre Claude en Chrome (icono de la extensión), 3) pega el texto (mantén pulsado o Ctrl+V) y envíalo. Claude añadirá todo a la cesta, sin pagar.</div>`:''}
    ${MANUAL?'<p class="note">Compra manual: marca cada cosa según la metes en el carro.</p>':''}`;
