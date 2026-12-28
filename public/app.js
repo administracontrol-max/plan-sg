@@ -25,35 +25,51 @@ let PID=lsGet('pid',null); // persona elegida en este dispositivo
 let needLogin=false,loadErr=false;
 let pending=lsGet('pending',[]); // escrituras sin enviar (sin conexión)
 async function req(method,path,body){
-  const r=await fetch(path,{method,headers:body!==undefined?{'Content-Type':'application/json'}:{},body:body!==undefined?JSON.stringify(body):undefined,credentials:'same-origin'});
+  const headers=body!==undefined?{'Content-Type':'application/json'}:{};
+  if(ST&&ST.account)headers['X-Account']=ST.account.id;
+  const r=await fetch(path,{method,headers,body:body!==undefined?JSON.stringify(body):undefined,credentials:'same-origin'});
   if(r.status===401){needLogin=true;render();throw Object.assign(new Error('login'),{login:true})}
-  if(!r.ok)throw new Error('http '+r.status);
+  if(r.status===409&&headers['X-Account']){localStorage.removeItem('cache');location.reload();throw Object.assign(new Error('account'),{login:true})} // en este móvil se ha entrado con otra cuenta
+  if(!r.ok)throw Object.assign(new Error('http '+r.status),{status:r.status});
   return r.json();
 }
+// Cuenta con la que se ha entrado. Los datos guardados antes de haber cuentas son de la del administrador.
+const accId=()=>(ST&&ST.account&&ST.account.id)||'admin';
+const isAdmin=()=>!!(ST&&ST.account&&ST.account.admin);
+const duo=()=>ST.profiles.length>1;
+function accountSwitched(){ // al entrar con otra cuenta en el mismo móvil, no se heredan las preferencias de la anterior
+  const prev=lsGet('acct',null)||(lsGet('pid',null)||lsGet('cache',null)?'admin':null),id=accId();
+  lsSet('acct',id);if(!prev||prev===id)return false;
+  ['pid','cache','budget','shopmode','shopmanual','shopsw','shopdrop'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  return lsGet('acct',null)===id;
+}
 async function loadState(){
-  try{ST=await req('GET','/api/state');needLogin=false;loadErr=false;lsSet('cache',ST)}
+  try{ST=await req('GET','/api/state');needLogin=false;loadErr=false;if(accountSwitched())return location.reload();lsSet('cache',ST)}
   catch(e){if(!e.login){loadErr=true;if(!ST)ST=lsGet('cache',null)}}
   if(ST&&PID&&!ST.profiles.find(p=>p.id===PID))PID=null;
   render();
 }
 function write(method,path,body){
-  pending.push({method,path,body});lsSet('pending',pending);flush();
+  pending.push({method,path,body,acc:accId()});lsSet('pending',pending);flush();
 }
+const mine=()=>pending.filter(w=>(w.acc||'admin')===accId()); // lo pendiente de otra cuenta espera a que vuelva a entrar
 let flushing=false;
 async function flush(){
-  if(flushing)return;flushing=true;
+  if(flushing||JOIN||!ST)return;flushing=true;
   try{
-    while(pending.length){
-      const w=pending[0];
+    let w;
+    while((w=mine()[0])){
       try{const r=await req(w.method,w.path,w.body);if(r&&r.rev)ST.rev=r.rev}
-      catch(e){if(e.login)break;setTimeout(flush,15000);break}
-      pending.shift();lsSet('pending',pending);
+      catch(e){if(e.login)break;
+        if(![400,403,404].includes(e.status)){setTimeout(flush,15000);break} // si el servidor lo rechaza del todo, se descarta para no atascar el resto
+        toast('Un cambio no se pudo guardar')}
+      pending.splice(pending.indexOf(w),1);lsSet('pending',pending);
     }
   }finally{flushing=false;render.status&&render()}
 }
 window.addEventListener('online',flush);
 async function poll(){
-  if(!ST||needLogin||pending.length||document.hidden)return;
+  if(JOIN||!ST||needLogin||mine().length||document.hidden)return;
   try{const r=await req('GET','/api/rev');if(r.rev!==ST.rev){const was=JSON.stringify(ST.docs)+JSON.stringify(ST.shared)+JSON.stringify(ST.profiles);await loadState();if(was===JSON.stringify(ST.docs)+JSON.stringify(ST.shared)+JSON.stringify(ST.profiles))return}}catch(e){}
 }
 setInterval(poll,30000);
@@ -205,7 +221,7 @@ function extrasCard(){
   const doc=dayDoc(TODAY);const list=doc.extras||[];const t=totals(TODAY);
   const count={};list.forEach(x=>count[x.n]=(count[x.n]||0)+1);
   return `<section class="card"><div class="row between"><div class="eyebrow">Picoteo de hoy</div><div class="row" style="gap:6px">${list.length?`<span class="chip food num">+${t.xk} kcal</span>`:''}<button class="btn ghost sm" data-snackedit="1">${snackEdit?'✓ Hecho':'✏️ Editar'}</button></div></div>
-  <p class="note">${snackEdit?'Toca ✕ para quitar un botón. Para añadir uno nuevo, escríbelo abajo y pulsa «Guardar como botón». Los botones son comunes para los dos.':'Toca lo que te hayas tomado fuera del plan. Mejor apuntarlo aproximado que no apuntarlo.'}</p>
+  <p class="note">${snackEdit?'Toca ✕ para quitar un botón. Para añadir uno nuevo, escríbelo abajo y pulsa «Guardar como botón». '+(duo()?'Los botones son comunes para los dos.':''):'Toca lo que te hayas tomado fuera del plan. Mejor apuntarlo aproximado que no apuntarlo.'}</p>
   <div class="snacks ${snackEdit?'editing':''}">${QUICK().map((q,i)=>`<button class="snack" ${snackEdit?`data-qrm="${i}" aria-label="Quitar ${esc(q.n)}"`:`data-quick="${i}" aria-label="Añadir ${esc(q.n)}, ${q.kcal} kcal"`}>${snackEdit?'<span class="rm">✕</span>':count[q.n]?`<span class="cnt num">${count[q.n]}</span>`:''}<span class="em" aria-hidden="true">${esc(q.e||'🍽️')}</span><span class="nm">${esc(q.n)}</span><span class="kc num">${q.kcal} kcal</span></button>`).join('')}
    ${snackEdit?'<button class="snack add" data-focusfood="1"><span class="em">➕</span><span class="nm">Añadir</span></button>':''}</div>
   ${list.length&&!snackEdit?`<div class="row between"><span class="small muted">${list.length} cosa${list.length>1?'s':''} apuntada${list.length>1?'s':''}</span><button class="btn ghost sm" data-undo="1">↶ Deshacer la última</button></div>`:''}
@@ -218,13 +234,14 @@ function extrasCard(){
 // ---------- Vistas comunes ----------
 let tab='hoy';
 const TABS=['hoy','entreno','dieta','compra','progreso','ajustes','perfil','rutinas','platos','picoteo'];
-function setTab(t){tab=TABS.includes(t)?t:'hoy';if(tab==='ajustes')UPD=null;if(tab==='perfil')pf=null;if(tab==='rutinas'||tab==='platos'||tab==='picoteo')tpl=null;if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0)}
-window.addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+function setTab(t){tab=TABS.includes(t)?t:'hoy';if(tab==='ajustes'){UPD=null;ADM=null}if(tab==='perfil')pf=null;if(tab==='rutinas'||tab==='platos'||tab==='picoteo')tpl=null;if(location.hash!=='#'+tab)history.replaceState(null,'','#'+tab);render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>{if(joinToken())return location.reload();setTab(location.hash.slice(1))});
 function topbar(){return `<div class="topbar"><span class="brand"><span class="logo" aria-hidden="true">SG</span>Plan SG</span><button class="who" data-tabgo="ajustes" aria-label="Ajustes"><span class="avatar sm">${esc((P.name||'?')[0].toUpperCase())}</span><span>${esc(P.name)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>`}
 function ring(val,max,label,sub,cls){const pc=Math.max(0,Math.min(1,max?val/max:0));const R=42,C=2*Math.PI*R;
   return `<div class="ring ${cls||''}"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="trk"/><circle cx="50" cy="50" r="${R}" class="val" stroke-dasharray="${(C*pc).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="rin"><b class="num">${label}</b><span>${sub}</span></div></div>`}
 function statusNote(){
-  if(pending.length)return `<p class="note">Sin conexión: ${pending.length} cambio${pending.length>1?'s':''} pendiente${pending.length>1?'s':''} de guardar. Se enviarán solos.</p>`;
+  const n=mine().length;
+  if(n)return `<p class="note">Sin conexión: ${n} cambio${n>1?'s':''} pendiente${n>1?'s':''} de guardar. Se enviarán solos.</p>`;
   if(loadErr)return '<p class="note">No se pudo conectar con el servidor; los datos pueden no estar al día.</p>';
   return '';
 }
@@ -554,10 +571,10 @@ function mercaCard(items){
   const left=rows.filter(x=>!shop.checked[x.n+'|'+x.u]).reduce((a,x)=>a+eurOf(x),0)+man.reduce((a,m)=>a+manEur(m),0);
   const when=st.at?new Date(st.at).toLocaleDateString('es-ES',{day:'numeric',month:'long'}):null;
   const bud=Number(String(BUDGET).replace(',','.'))||0;
-  const imp=`<details><summary class="small">Catálogo de Mercadona</summary><p class="note" style="margin-top:6px">${st.total?`${st.total.toLocaleString('es-ES')} productos${st.source==='csv'?' (cargados desde vuestro archivo)':''}, del ${esc(when)}.`:'Aún no hay catálogo.'} Puedes cargar el archivo CSV del catálogo o descargarlo de la web.</p>
-    <div class="row"><label class="btn ghost sm" style="cursor:pointer">📄 Cargar archivo CSV<input type="file" accept=".csv,text/csv" id="mcsv" hidden></label>${st.running?'<span class="note">Descargando…</span>':'<button class="btn ghost sm" data-mercasync="1">Descargar de la web</button>'}</div></details>`;
+  const imp=`<details><summary class="small">Catálogo de Mercadona</summary><p class="note" style="margin-top:6px">${st.total?`${st.total.toLocaleString('es-ES')} productos${st.source==='csv'&&isAdmin()?' (cargados desde vuestro archivo)':''}, del ${esc(when)}.`:'Aún no hay catálogo.'} ${isAdmin()?'Puedes cargar el archivo CSV del catálogo o descargarlo de la web.':'Los precios son orientativos.'}</p>
+    ${isAdmin()?`<div class="row"><label class="btn ghost sm" style="cursor:pointer">📄 Cargar archivo CSV<input type="file" accept=".csv,text/csv" id="mcsv" hidden></label>${st.running?'<span class="note">Descargando…</span>':'<button class="btn ghost sm" data-mercasync="1">Descargar de la web</button>'}</div>`:''}</details>`;
   let body;
-  if(!st.total)body=`<p class="note">${st.running?'Descargando el catálogo de Mercadona… tarda un par de minutos.':st.ok===false?'No se pudo descargar el catálogo ('+esc(st.err||'error')+'). Carga el archivo CSV:':'Carga el catálogo para ver precios y productos.'}</p>`;
+  if(!st.total)body=`<p class="note">${st.running?'Descargando el catálogo de Mercadona… tarda un par de minutos.':!isAdmin()?'Todavía no hay precios de Mercadona. Puedes usar la lista igualmente.':st.ok===false?'No se pudo descargar el catálogo ('+esc(st.err||'error')+'). Carga el archivo CSV:':'Carga el catálogo para ver precios y productos.'}</p>`;
   else body=`<div class="seg" role="group" aria-label="Tipo de compra"><button aria-pressed="${SHOPMODE==='normal'}" data-shopmode="normal">🥗 Compra normal <span class="muted">lo más sano</span></button><button aria-pressed="${SHOPMODE==='lowcost'}" data-shopmode="lowcost">💰 Low cost <span class="muted">lo más barato</span></button></div>
    <div class="row"><label class="small" for="budget" style="flex:1">Máximo que quiero gastar (€)<input id="budget" type="number" inputmode="decimal" min="0" step="1" placeholder="Sin límite" value="${esc(BUDGET)}"></label><button class="btn ghost sm" data-budget="1" style="align-self:flex-end">Ajustar</button></div>
    <div class="money"><div><span class="small muted">Esta compra</span><b class="num">~${eur(total)}</b></div><div><span class="small muted">Falta por comprar</span><b class="num">~${eur(left)}</b></div></div>
@@ -590,7 +607,7 @@ function viewCompra(){
   const done=items.filter(i=>shop.checked[i.n+'|'+i.u]).length+(shop.manual||[]).filter(m=>m.done).length;
   const total=items.length+(shop.manual||[]).length;const rmN=Object.keys(shop.removed||{}).length;
   setTimeout(()=>mercaLoad(items),0);
-  return `${topbar()}<div><div class="eyebrow">Lista compartida</div><h1>Compra</h1></div>
+  return `${topbar()}<div><div class="eyebrow">${duo()?'Lista compartida':'Tu lista'}</div><h1>Compra</h1></div>
   ${statusNote()}
   <section class="card">
    <div class="small muted">¿Para qué días es la compra? Toca los días para marcarlos o quitarlos.</div>
@@ -760,6 +777,25 @@ function updateCard(){
    ${UPD.watcher&&!busy?`<button class="btn ${UPD.available?'':'ghost'}" data-update="1">${UPD.available?'Actualizar ahora':'Buscar y actualizar'}</button>`:''}
    ${!busy?'':'<p class="note">Cuando termine, cierra la app y vuelve a abrirla para ver los cambios.</p>'}</section>`;
 }
+// Invitar amigos (solo el administrador): enlaces de un solo uso y cuentas creadas
+let ADM=null,invLabel='';
+const admDate=x=>new Date(x).toLocaleDateString('es-ES',{day:'numeric',month:'long'});
+const linkOf=i=>`${location.origin}/#invitacion=${i.token}`;
+async function admCall(method,path,body){try{ADM=await req(method,path,body);if(tab==='ajustes')render();return true}catch(e){if(!e.login){if(!ADM)ADM={err:true};if(tab==='ajustes')render();if(method!=='GET')toast('No se pudo hacer. Prueba otra vez.')}return false}}
+function linkRow(i){return `<div class="invite"><div><b>${i.kind==='reset'?'🔑 Nueva contraseña':'🔗 '+esc(i.label||'Invitación')}</b><div class="small muted">Sirve una sola vez · caduca el ${esc(admDate(i.expires))}</div></div>
+   <div class="row"><button class="btn sm" data-invcopy="${esc(i.token)}">Copiar enlace</button>${navigator.share?`<button class="btn ghost sm" data-invshare="${esc(i.token)}">Enviar</button>`:''}<button class="btn ghost sm del" data-invdel="${esc(i.token)}">Anular</button></div></div>`}
+function adminCard(){
+  if(!ADM)setTimeout(()=>{if(!ADM)admCall('GET','/api/admin/accounts')},0);
+  const A=ADM&&ADM.accounts,inv=A?ADM.invites:[];
+  return `<section class="card"><div class="eyebrow">Invitar amigos</div>
+   <p class="note">Crea un enlace para cada amigo. Con él elige su usuario y contraseña y tiene su propio panel: no ve vuestros datos ni vosotros los suyos.</p>
+   <form class="row" data-form="invite"><label class="small" for="invl" style="flex:1 1 160px">¿Para quién es?<input id="invl" type="text" maxlength="40" autocomplete="off" placeholder="Ej.: Marta" value="${esc(invLabel)}"></label><button class="btn" type="submit" style="align-self:flex-end">Crear enlace</button></form>
+   ${inv.filter(i=>i.kind==='invite').map(linkRow).join('')}
+   ${!ADM?'<p class="note">Cargando…</p>':!A?'<p class="note">No se pudo cargar la lista. Sal de Ajustes y vuelve a entrar.</p>':A.length?`<div class="eyebrow">Amigos con cuenta (${A.length})</div>${A.map(a=>`<div class="invite"><div><b>${esc(a.label||a.user)}</b><div class="small muted">Usuario: ${esc(a.user)} · desde el ${esc(admDate(a.created))}</div></div>
+    ${inv.filter(i=>i.account===a.id).map(linkRow).join('')}
+    <div class="row"><button class="btn ghost sm" data-accreset="${esc(a.id)}">Ha olvidado la contraseña</button><button class="btn ghost sm del" data-accdel="${esc(a.id)}">Dar de baja</button></div></div>`).join('')}`:'<p class="note">Todavía no se ha apuntado nadie.</p>'}
+  </section>`;
+}
 function viewAjustes(){
   const rems=P.reminders||[];
   const isIOS=/iphone|ipad/i.test(navigator.userAgent);const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -781,18 +817,19 @@ function viewAjustes(){
    :'<p class="note">No tienes recordatorios.</p><button class="btn ghost" data-remdefaults="1">Añadir los recomendados</button>'}
    <p class="note">El de entreno no salta si ya has guardado la sesión de hoy, y el de pesarse no salta si ya te has pesado.</p>
   </section>
-  <section class="card"><div class="eyebrow">Plantillas compartidas</div>
-   <p class="note">Los entrenos se generan solos según tiempo y ganas (y cambian cada 2 semanas). Los platos y el picoteo son comunes para los dos.</p>
+  <section class="card"><div class="eyebrow">Plantillas${duo()?' compartidas':''}</div>
+   <p class="note">Los entrenos se generan solos según tiempo y ganas (y cambian cada 2 semanas). ${duo()?'Los platos y el picoteo son comunes para los dos.':'Los platos y el picoteo los puedes cambiar a tu gusto.'}</p>
    <div class="row"><button class="btn ghost" data-tabgo="platos">Editar platos</button><button class="btn ghost" data-tabgo="picoteo">Editar picoteo</button></div></section>
-  ${updateCard()}
+  ${isAdmin()?adminCard()+updateCard():''}
   <section class="card"><div class="eyebrow">Cuenta</div>
-   <div class="row"><button class="btn ghost" data-switch="1">Cambiar de persona</button><button class="btn ghost" data-logout="1">Cerrar sesión</button></div>
+   ${ST.account?`<p class="small muted" style="margin:0">Usuario: <b>${esc(ST.account.user)}</b>${isAdmin()?' · administrador':''}</p>`:''}
+   <div class="row"><button class="btn ghost" data-switch="1">${duo()?'Cambiar de persona':'Añadir otra persona'}</button><button class="btn ghost" data-logout="1">Cerrar sesión</button></div>
    <details><summary class="small">Cambiar la contraseña</summary><form class="col" data-form="pass" style="margin-top:10px">
     <label class="small" for="pw0">Contraseña actual<input id="pw0" type="password" autocomplete="current-password"></label>
     <label class="small" for="pw1">Nueva contraseña (mínimo 8 caracteres)<input id="pw1" type="password" autocomplete="new-password" minlength="8"></label>
     <label class="small" for="pw2">Repite la nueva<input id="pw2" type="password" autocomplete="new-password" minlength="8"></label>
     <button class="btn" type="submit">Cambiar contraseña</button>
-    <p class="note">Es la misma para los dos. El usuario sigue siendo el mismo; en este móvil no tendrás que volver a entrar.</p></form></details></section>
+    <p class="note">${duo()?'Es la misma para los dos. ':''}El usuario sigue siendo el mismo; en este móvil no tendrás que volver a entrar.</p></form></details></section>
   <button class="btn ghost" data-tabgo="hoy">Volver</button>`;
 }
 
@@ -884,7 +921,7 @@ function viewPlatos(){
 function viewPicoteo(){
   if(!tpl)tpl=clone(QUICK());
   return `<div><div class="eyebrow">Plantillas</div><h1>Picoteo</h1></div>
-  <p class="note">Botones compartidos por los dos. Pon un emoji (desde el teclado del móvil), el nombre y las calorías aproximadas de una ración.</p>
+  <p class="note">${duo()?'Botones compartidos por los dos. ':''}Pon un emoji (desde el teclado del móvil), el nombre y las calorías aproximadas de una ración.</p>
   <section class="card">${tpl.map((q,i)=>`<div class="qrow"><input type="text" data-tp="${i}.e" value="${esc(q.e||'')}" aria-label="Emoji" class="qe"><input type="text" data-tp="${i}.n" value="${esc(q.n)}" aria-label="Nombre"><input type="number" min="0" data-tp="${i}.kcal" data-num="1" value="${esc(q.kcal)}" aria-label="Kcal"><div class="row" style="gap:4px"><button class="btn ghost sm" data-qmove="${i}|-1" ${i?'':'disabled'} aria-label="Subir">↑</button><button class="x" data-qdel="${i}" aria-label="Quitar ${esc(q.n)}">×</button></div></div>`).join('')}
    <button class="btn ghost" data-qadd="1">+ Añadir botón</button></section>
   <div class="row"><button class="btn" data-tplsave="quick">Guardar</button><button class="btn ghost" data-tabgo="ajustes">Cancelar</button></div>
@@ -899,6 +936,28 @@ function viewLogin(){
    <label class="small" for="lp">Contraseña<input id="lp" type="password" autocomplete="current-password"></label>
    <button class="btn" type="submit">Entrar</button><p class="note" id="lerr"></p></form>`;
 }
+// Enlace de invitación o de contraseña nueva: /#invitacion=…
+const joinToken=()=>(/^#invitacion=([\w-]+)$/.exec(location.hash)||[])[1];
+let JOIN=joinToken()?{token:joinToken()}:null;
+async function joinLoad(){
+  try{const r=await fetch('/api/invite/'+JOIN.token);const j=await r.json();if(r.ok)JOIN.info=j;else JOIN.err=j.error;
+    const s=await fetch('/api/rev');JOIN.other=s.ok}
+  catch(e){JOIN.err='No se pudo conectar. Comprueba la conexión y vuelve a abrir el enlace.'}
+  render();
+}
+function viewJoin(){
+  const i=JOIN.info;
+  if(!i)return `<div class="card login"><h1>Plan SG</h1><p class="muted">${esc(JOIN.err||'Abriendo la invitación…')}</p>${JOIN.err?'<button class="btn ghost" data-joinexit="1">Ir a la app</button>':''}</div>`;
+  const reset=i.kind==='reset';
+  return `<form class="card login" data-form="join"><h1>Plan SG</h1>
+   <p style="margin:0">${reset?'Elige tu nueva contraseña.':`<b>¡Hola${i.label?', '+esc(i.label):''}! 👋</b> Crea tu cuenta para tener tus entrenos, tu dieta y tu compra.`}</p>
+   ${JOIN.other?'<p class="note">⚠️ En este dispositivo ya hay una sesión abierta. Si continúas, pasará a usar la cuenta de este enlace. <button type="button" class="btn ghost sm" data-joinexit="1">Seguir con la que tenía</button></p>':''}
+   <label class="small" for="ju">Usuario<input id="ju" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="30" ${reset?`value="${esc(i.user)}" readonly`:'placeholder="Ej.: marta" required'}></label>
+   <label class="small" for="jp">Contraseña (mínimo 8 caracteres)<input id="jp" type="password" autocomplete="new-password" minlength="8" required></label>
+   <label class="small" for="jp2">Repite la contraseña<input id="jp2" type="password" autocomplete="new-password" minlength="8" required></label>
+   <button class="btn" type="submit">${reset?'Guardar y entrar':'Crear mi cuenta'}</button><p class="note" id="jerr" role="alert" style="color:var(--bad)"></p>
+   <p class="note">Guarda tu usuario y contraseña: puede que te los pida al abrir la app desde el icono.${reset?'':' Tus datos se guardan en el servidor de quien te invita; los demás usuarios no los ven.'}</p></form>`;
+}
 function viewPick(){
   return `<div><div class="eyebrow">Plan SG</div><h1>¿Quién eres?</h1></div>
   <div class="people">${ST.profiles.map(p=>`<button class="person" data-pick="${p.id}"><span class="avatar">${esc((p.name||'?')[0].toUpperCase())}</span>${esc(p.name)}</button>`).join('')}
@@ -910,7 +969,8 @@ function viewPick(){
 function render(){
   const focus=document.activeElement&&document.activeElement.id;
   let html,showTabs=false;
-  if(needLogin)html=viewLogin();
+  if(JOIN)html=viewJoin();
+  else if(needLogin)html=viewLogin();
   else if(!ST)html=`<div class="card"><h1>Plan SG</h1><p class="muted">${loadErr?'No se pudo conectar con el servidor. Reintentando…':'Cargando…'}</p></div>`;
   else if(tab==='perfil'&&(pfNew||!ST.profiles.length)){html=viewPerfil()}
   else if(!ST.profiles.length){pfNew=true;html=viewPerfil()}
@@ -936,6 +996,13 @@ document.addEventListener('click',async e=>{
   if(D.pick){PID=D.pick;lsSet('pid',PID);curRid=null;draft=null;checkPush().then(render);return setTab('hoy')}
   if(D.newprofile){pfNew=true;pf=null;tab='perfil';return render()}
   if(D.switch){PID=null;lsSet('pid',null);pfNew=false;pf=null;return render()}
+  if(D.joinexit){history.replaceState(null,'','/');return location.reload()}
+  if(D.invcopy||D.invshare){const i=ADM.invites.find(x=>x.token===(D.invcopy||D.invshare));if(!i)return;const url=linkOf(i);
+    try{if(D.invshare)await navigator.share({text:(i.kind==='reset'?'Elige aquí tu nueva contraseña de Plan SG: ':'Te invito a Plan SG 💪 Crea tu cuenta aquí: ')+url});else{await navigator.clipboard.writeText(url);toast('Enlace copiado')}}
+    catch(err){if(err.name!=='AbortError')toast('No se pudo copiar')}return}
+  if(D.invdel){if(await admCall('DELETE','/api/admin/invites/'+D.invdel))toast('Enlace anulado');return}
+  if(D.accreset){if(await admCall('POST','/api/admin/accounts/'+D.accreset+'/reset'))toast('Enlace creado: envíaselo');return}
+  if(D.accdel){if(!D.armed){D.armed='1';b.textContent='Pulsa otra vez: se borran sus datos';return}if(await admCall('DELETE','/api/admin/accounts/'+D.accdel))toast('Cuenta dada de baja');return}
   if(D.logout){await fetch('/api/logout',{method:'POST'});needLogin=true;ST=null;localStorage.removeItem('cache');return render()}
   if(D.delprofile){if(!D.armed){D.armed='1';b.textContent='Pulsa otra vez para borrar definitivamente';return}
     const id=PID;ST.profiles=ST.profiles.filter(p=>p.id!==id);delete ST.docs[id];write('DELETE','/api/profiles/'+id);PID=null;lsSet('pid',null);pf=null;tab='hoy';return render()}
@@ -1047,6 +1114,7 @@ document.addEventListener('input',e=>{
   const el=e.target;
   if(el.id&&el.id.startsWith('pf-')&&pf&&el.dataset.pfs===undefined){const k=el.id.slice(3);const was=!!pfValid();pf[k]=el.value;if(!!pfValid()!==was||pfValid())softRender();return}
   if(el.id==='ftext'){fText=el.value;aiMsg='';const b=document.getElementById('fprev');if(b)b.innerHTML=foodPreview();return}
+  if(el.id==='invl'){invLabel=el.value;return}
   if(el.id==='xtext'){extraText=el.value;return}
   if(el.id==='xname'){xName=el.value;return}
   if(el.id==='xkcal'){xKcal=el.value;return}
@@ -1075,6 +1143,12 @@ document.addEventListener('submit',async e=>{
     try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,pass})});
       if(r.ok){needLogin=false;await loadState();checkPush().then(render)}else{const j=await r.json().catch(()=>({}));$('#lerr').textContent=j.error||'No se pudo entrar'}}
     catch(err){$('#lerr').textContent='Sin conexión con el servidor'}return}
+  if(f==='join'){const user=$('#ju').value,pass=$('#jp').value,er=$('#jerr');if(pass!==$('#jp2').value){er.textContent='Las dos contraseñas no coinciden';return}
+    try{const r=await fetch('/api/invite/'+JOIN.token,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user,pass})});const j=await r.json().catch(()=>({}));
+      if(!r.ok){er.textContent=j.error||'No se pudo crear la cuenta';return}
+      localStorage.removeItem('cache');history.replaceState(null,'','/');location.reload()}
+    catch(err){er.textContent='Sin conexión con el servidor'}return}
+  if(f==='invite'){const v=invLabel.trim();if(await admCall('POST','/api/admin/invites',{label:v})){invLabel='';render();toast('Enlace creado: cópialo y envíaselo')}return}
   if(f==='msearch'){MERC.q=$('#mq').value;return mercaSearch()}
   if(f==='ai')return aiEstimate();
   if(f==='pass'){const o=$('#pw0').value,a=$('#pw1').value,b2=$('#pw2').value;
@@ -1101,5 +1175,5 @@ document.addEventListener('submit',async e=>{
 // ---------- Arranque ----------
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'hoy';
-ST=lsGet('cache',null);render();
-loadState().then(()=>{if(PID)checkPush().then(render);flush()});
+if(!JOIN)ST=lsGet('cache',null);render();
+if(JOIN)joinLoad();else loadState().then(()=>{if(PID)checkPush().then(render);flush()});

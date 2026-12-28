@@ -3,7 +3,7 @@
 App web (PWA) para llevar entre dos personas: entrenos con series y kilos, menú semanal, objetivos de calorías y proteína, lista de la compra automática y compartida, peso y progreso, y notificaciones (recordatorios y frases motivadoras).
 
 - Un solo contenedor Node 22 sin frameworks, base de datos SQLite en `./data/plan.db`.
-- Un usuario y contraseña compartidos; dentro, cada persona tiene su perfil.
+- Cuentas separadas: la del `.env` (`APP_USER`) es la del administrador y dentro puede haber varias personas. Cada amigo invitado tiene su propia cuenta, contraseña y datos.
 - Las rutinas y los platos se editan desde la app (Ajustes → Plantillas).
 
 ## Probar en local
@@ -50,6 +50,12 @@ Todo está en `data/plan.db`. Basta con copiar esa carpeta, por ejemplo con un c
 ```bash
 0 4 * * * cd /opt/plan-sg && sqlite3 data/plan.db ".backup data/backup-$(date +\%u).db"
 ```
+
+## Invitar amigos
+
+En Ajustes → «Invitar amigos», el administrador crea un enlace de un solo uso (caduca a los 7 días). Quien lo abre elige usuario y contraseña y empieza con su propio panel. Desde ahí también se anulan enlaces, se crea un enlace para una contraseña nueva (caduca a los 2 días) y se dan de baja cuentas, lo que borra sus datos.
+
+Solo el administrador puede actualizar la app, cambiar el catálogo de Mercadona y usar la estimación con IA.
 
 ## Notificaciones en el móvil
 
